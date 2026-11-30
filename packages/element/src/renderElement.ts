@@ -76,6 +76,7 @@ import { getContainingFrame } from "./frame";
 import { createCanvasFillGradient, withFillPaint } from "./fillGradient";
 import { getCornerRadius } from "./utils";
 import { isElementInViewport } from "./sizeHelpers";
+import { visibleDrawable } from "./offscreenStrokes";
 
 import { ShapeCache } from "./shape";
 import {
@@ -687,13 +688,17 @@ const drawElementOnCanvas = (
       context.lineCap = "round";
 
       rc.draw(
-        withFillPaint(
-          ShapeCache.generateElementShape(element, renderConfig),
-          createCanvasFillGradient(
-            context,
-            element,
-            renderConfig.theme === THEME.DARK && !hasLiteralColor(element),
+        visibleDrawable(
+          withFillPaint(
+            ShapeCache.generateElementShape(element, renderConfig),
+            createCanvasFillGradient(
+              context,
+              element,
+              renderConfig.theme === THEME.DARK && !hasLiteralColor(element),
+            ),
           ),
+          context,
+          Math.max(element.width, element.height),
         ),
       );
       if (isButtonElement(element)) {
@@ -711,9 +716,16 @@ const drawElementOnCanvas = (
         element,
         renderConfig.theme === THEME.DARK && !hasLiteralColor(element),
       );
+      const extent = Math.max(element.width, element.height);
       ShapeCache.generateElementShape(element, renderConfig).forEach(
         (shape, index) => {
-          rc.draw(index === 0 ? withFillPaint(shape, fillGradient) : shape);
+          rc.draw(
+            visibleDrawable(
+              index === 0 ? withFillPaint(shape, fillGradient) : shape,
+              context,
+              extent,
+            ),
+          );
         },
       );
       break;

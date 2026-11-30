@@ -1,6 +1,6 @@
 # sibipro/excalidraw
 
-Inkfinity consumes the five tarballs attached to [Sibi’s GitHub releases](https://github.com/sibipro/excalidraw/releases). The default branch, `main`, continues the classic-toolbar 1.16 line with Sibi’s gradient support. The `master` branch preserves the radial-only editor history.
+Inkfinity consumes the five tarballs attached to [Sibi’s GitHub releases](https://github.com/sibipro/excalidraw/releases). The default branch, `main`, carries redaphid/excalidraw's radial-only 2.x editor with Sibi’s gradient support; the classic-toolbar 1.16 line ends at `v1.16.3`.
 
 Merge changes and version bumps into `main`. Run `node scripts/semver/next.js --sha=HEAD` to inspect the release plan and `node scripts/semver/bump.js X.Y.Z` to update the five manifests together. The release workflow checks the packed consumer before attaching the tarballs. Inkfinity pins the common, element and editor tarball URLs together in Biggie’s pnpm catalog.
 
