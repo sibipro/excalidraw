@@ -212,9 +212,8 @@ const fillGradients = (
   appState: AppState,
 ): readonly FillGradient[] => {
   if (!elements.length) {
-    return hasFillStyle(
-      appState.activeTool.type as ExcalidrawElement["type"],
-    ) && appState.currentItemFillStyle === "gradient"
+    return hasFillStyle(appState.activeTool.type) &&
+      appState.currentItemFillStyle === "gradient"
       ? [appState.currentItemFillGradient]
       : [];
   }

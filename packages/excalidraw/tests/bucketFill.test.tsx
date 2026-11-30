@@ -345,6 +345,40 @@ describe("bucket fill tool", () => {
     expect(afterUndo[0].backgroundColor).toBe("#ffec99");
   });
 
+  it("re-clicking with a changed gradient restyles the existing fill", () => {
+    seedRectangle();
+    act(() => {
+      API.setAppState({
+        currentItemBackgroundColor: "#ffec99",
+        currentItemFillStyle: "gradient",
+        currentItemFillGradient: {
+          type: "linear",
+          color: "#4dabf7",
+          angle: 0,
+        },
+      });
+    });
+    selectBucketFill();
+
+    mouse.clickAt(80, 70);
+    act(() => {
+      API.setAppState({
+        currentItemFillGradient: {
+          type: "linear",
+          color: "#4dabf7",
+          angle: 90,
+        },
+      });
+    });
+    mouse.clickAt(80, 70);
+
+    const fills = h.elements.filter(
+      (el) => el.type === "line" && !el.isDeleted,
+    );
+    expect(fills).toHaveLength(1);
+    expect(fills[0].fillGradient?.angle).toBe(90);
+  });
+
   it("restyles an orphaned fill even when no region can be derived", () => {
     const rect = seedRectangle();
     act(() => {

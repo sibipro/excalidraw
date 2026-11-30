@@ -4,6 +4,7 @@ import {
   COLOR_PALETTE,
   DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX,
   getSizeFromPoints,
+  isShallowEqual,
   isTransparent,
   THEME,
 } from "@excalidraw/common";
@@ -134,16 +135,19 @@ export class AppBucketFill {
     const backgroundColor = this.getBucketFillBackgroundColor(
       this.app.state.currentItemBackgroundColor,
     );
+    const fill = getCurrentItemFill(this.app.state);
     if (
       element.backgroundColor === backgroundColor &&
-      element.fillStyle === this.app.state.currentItemFillStyle &&
+      element.fillStyle === fill.fillStyle &&
+      (!fill.fillGradient ||
+        isShallowEqual(element.fillGradient ?? {}, fill.fillGradient)) &&
       element.opacity === this.app.state.currentItemOpacity
     ) {
       return;
     }
     this.app.scene.mutateElement(element, {
       backgroundColor,
-      ...getCurrentItemFill(this.app.state),
+      ...fill,
       opacity: this.app.state.currentItemOpacity,
     });
     // the roughjs drawable is cached by element reference; in-place
