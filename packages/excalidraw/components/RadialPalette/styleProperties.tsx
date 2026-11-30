@@ -1,6 +1,8 @@
 import React from "react";
 
 import {
+  DEFAULT_FILL_GRADIENT,
+  FILL_GRADIENT_COLORS,
   FONT_FAMILY,
   FONT_SIZES,
   getStrokeWidthByKey,
@@ -8,11 +10,15 @@ import {
 } from "@excalidraw/common";
 import { getAuthoringScale, hasFillStyle } from "@excalidraw/element";
 
-import type { ExcalidrawElement } from "@excalidraw/element/types";
+import type {
+  ExcalidrawElement,
+  FillGradient,
+} from "@excalidraw/element/types";
 
 import {
   actionChangeArrowType,
   actionChangeArrowhead,
+  actionChangeFillGradient,
   actionChangeFillStyle,
   actionChangeFontFamily,
   actionChangeFontSize,
@@ -34,6 +40,7 @@ import {
   EdgeSharpIcon,
   FillCrossHatchIcon,
   FillGradientIcon,
+  FillGradientRadialIcon,
   FillHachureIcon,
   FillSolidIcon,
   FillZigZagIcon,
@@ -72,6 +79,9 @@ export type StyleOption = Readonly<{
 
 export const STYLE_PROPERTY_IDS = [
   "fillStyle",
+  "gradientType",
+  "gradientAngle",
+  "gradientColor",
   "strokeWidth",
   "strokeStyle",
   "sloppiness",
@@ -195,6 +205,85 @@ const arrowhead = (position: "start" | "end") =>
         : appState.currentItemEndArrowhead,
   });
 
+/** the gradients of the gradient-filled elements, or the one for new
+ * elements when none is selected and the tool takes a fill */
+const fillGradients = (
+  elements: readonly ExcalidrawElement[],
+  appState: AppState,
+): readonly FillGradient[] => {
+  if (!elements.length) {
+    return hasFillStyle(
+      appState.activeTool.type as ExcalidrawElement["type"],
+    ) && appState.currentItemFillStyle === "gradient"
+      ? [appState.currentItemFillGradient]
+      : [];
+  }
+  return elements
+    .filter(
+      (element) =>
+        hasFillStyle(element.type) && element.fillStyle === "gradient",
+    )
+    .map((element) => element.fillGradient ?? DEFAULT_FILL_GRADIENT);
+};
+
+const gradient = <K extends keyof FillGradient>(spec: {
+  id: StylePropertyId;
+  label: TranslationKeys;
+  key: K;
+  options: readonly (readonly [
+    FillGradient[K],
+    StyleOption["label"],
+    React.ReactNode,
+  ])[];
+  on?: (fillGradient: FillGradient) => boolean;
+}): StyleProperty => {
+  const options = spec.options.map(([value, label, icon]) => ({
+    value: { [spec.key]: value },
+    label,
+    icon,
+  }));
+  const on = spec.on ?? (() => true);
+  return {
+    id: spec.id,
+    label: spec.label,
+    action: actionChangeFillGradient,
+    options,
+    applies: (elements, appState) => fillGradients(elements, appState).some(on),
+    current: (elements, appState) => {
+      const values = new Set(
+        fillGradients(elements, appState)
+          .filter(on)
+          .map((fillGradient) => fillGradient[spec.key]),
+      );
+      return values.size === 1
+        ? options[spec.options.findIndex(([value]) => values.has(value))]
+            ?.value ?? null
+        : null;
+    },
+  };
+};
+
+const GRADIENT_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315] as const;
+
+const swatch = (color: string) => (
+  <svg viewBox="0 0 20 20">
+    <circle
+      cx="10"
+      cy="10"
+      r="7"
+      fill={color}
+      stroke="currentColor"
+      strokeWidth={1}
+    />
+  </svg>
+);
+
+const direction = (angle: number) => (
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.5}>
+    <path d="M10 16V4M6 8l4-4 4 4" transform={`rotate(${angle} 10 10)`} />
+  </svg>
+);
+
 const FONTS = ["Excalifont", "Nunito", "Comic Shanns"] as const;
 
 export const STYLE_PROPERTIES: readonly StyleProperty[] = [
@@ -212,6 +301,32 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
     ]),
     get: (element) => element.fillStyle,
     fallback: (appState) => appState.currentItemFillStyle,
+  }),
+  gradient({
+    id: "gradientType",
+    label: "labels.gradientType",
+    key: "type",
+    options: [
+      ["linear", "labels.gradientType_linear", FillGradientIcon],
+      ["radial", "labels.gradientType_radial", FillGradientRadialIcon],
+    ],
+  }),
+  gradient({
+    id: "gradientAngle",
+    label: "labels.gradientAngle",
+    key: "angle",
+    on: ({ type }) => type === "linear",
+    options: GRADIENT_ANGLES.map(
+      (angle) => [angle, { text: `${angle}°` }, direction(angle)] as const,
+    ),
+  }),
+  gradient({
+    id: "gradientColor",
+    label: "labels.gradientColor",
+    key: "color",
+    options: FILL_GRADIENT_COLORS.map(
+      (color) => [color, { text: color }, swatch(color)] as const,
+    ),
   }),
   property({
     id: "strokeWidth",

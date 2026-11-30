@@ -8,6 +8,7 @@ import {
   DEFAULT_ELEMENT_BACKGROUND_COLOR_PALETTE,
   ARROW_TYPE,
   DEFAULT_FILL_GRADIENT,
+  FILL_GRADIENT_COLORS,
   DEFAULT_FONT_FAMILY,
   DEFAULT_FONT_SIZE,
   FONT_FAMILY,
@@ -714,17 +715,6 @@ export const actionChangeFillStyle = register<ExcalidrawElement["fillStyle"]>({
     );
   },
 });
-
-const FILL_GRADIENT_COLORS = [
-  COLOR_PALETTE.white,
-  COLOR_PALETTE.black,
-  COLOR_PALETTE.red[2],
-  COLOR_PALETTE.violet[2],
-  COLOR_PALETTE.blue[2],
-  COLOR_PALETTE.green[2],
-  COLOR_PALETTE.yellow[2],
-  COLOR_PALETTE.orange[2],
-] as const;
 
 export const actionChangeFillGradient = register<
   Partial<NonNullable<ExcalidrawElement["fillGradient"]>>

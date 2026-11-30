@@ -564,6 +564,17 @@ export const DEFAULT_FILL_GRADIENT: NonNullable<
   angle: 90,
 };
 
+export const FILL_GRADIENT_COLORS = [
+  COLOR_PALETTE.white,
+  COLOR_PALETTE.black,
+  COLOR_PALETTE.red[2],
+  COLOR_PALETTE.violet[2],
+  COLOR_PALETTE.blue[2],
+  COLOR_PALETTE.green[2],
+  COLOR_PALETTE.yellow[2],
+  COLOR_PALETTE.orange[2],
+] as const;
+
 export const LIBRARY_SIDEBAR_TAB = "library";
 export const CANVAS_SEARCH_TAB = "search";
 export const FRAMES_SIDEBAR_TAB = "frames";

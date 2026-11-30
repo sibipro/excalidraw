@@ -12,11 +12,11 @@ import type {
   NonDeletedExcalidrawElement,
 } from "@excalidraw/element/types";
 
+import { Excalidraw } from "../index";
 import {
   actionChangeFillGradient,
   actionChangeFillStyle,
 } from "../actions/actionProperties";
-import { Excalidraw } from "../index";
 
 import { API } from "./helpers/api";
 import { Keyboard, Pointer, UI } from "./helpers/ui";
@@ -179,19 +179,45 @@ describe("fill gradient", () => {
     });
   });
 
-  describe("the properties panel", () => {
+  describe("the radial menu's style ring", () => {
+    const openStyleRing = () =>
+      act(() => {
+        h.app.radialPalette.api.open({ ring: "style" });
+      });
+
+    const control = (property: string) =>
+      screen.queryByTestId(`radial-style-${property}`);
+
+    const pick = (property: string, option: string) => {
+      openStyleRing();
+      fireEvent.click(screen.getByTestId(`radial-style-${property}`));
+      fireEvent.click(
+        screen
+          .getByTestId("radial-palette")
+          .querySelector(`[aria-label="${option}"]`)!,
+      );
+    };
+
     describe("when a shape with another fill is selected", () => {
       beforeEach(() => {
         select(rectangle({ fillStyle: "solid" }));
+        openStyleRing();
+      });
+
+      it("offers the fill", () => {
+        expect(control("fillStyle")).not.toBeNull();
       });
 
       it("hides the gradient controls", () => {
-        expect(screen.queryByTestId("fill-gradient-type-linear")).toBeNull();
+        expect(control("gradientType")).toBeNull();
+        expect(control("gradientAngle")).toBeNull();
+        expect(control("gradientColor")).toBeNull();
       });
 
       describe("and the gradient fill is picked", () => {
         beforeEach(() => {
-          fireEvent.click(screen.getByTestId("fill-gradient"));
+          pick("fillStyle", "Gradient");
+          openStyleRing();
         });
 
         it("fills the shape with a gradient", () => {
@@ -199,9 +225,9 @@ describe("fill gradient", () => {
         });
 
         it("shows the gradient controls", () => {
-          expect(
-            screen.queryByTestId("fill-gradient-type-linear"),
-          ).not.toBeNull();
+          expect(control("gradientType")).not.toBeNull();
+          expect(control("gradientAngle")).not.toBeNull();
+          expect(control("gradientColor")).not.toBeNull();
         });
       });
     });
@@ -213,23 +239,27 @@ describe("fill gradient", () => {
 
       describe("and the radial type is picked", () => {
         beforeEach(() => {
-          fireEvent.click(screen.getByTestId("fill-gradient-type-radial"));
+          pick("gradientType", "Radial");
+          openStyleRing();
         });
 
         it("makes the gradient radial", () => {
           expect(h.elements[0].fillGradient?.type).toBe("radial");
         });
 
+        it("keeps the type and colour", () => {
+          expect(control("gradientType")).not.toBeNull();
+          expect(control("gradientColor")).not.toBeNull();
+        });
+
         it("hides the angle", () => {
-          expect(screen.queryByTestId("fill-gradient-angle")).toBeNull();
+          expect(control("gradientAngle")).toBeNull();
         });
       });
 
-      describe("and the angle is changed", () => {
+      describe("and an angle is picked", () => {
         beforeEach(() => {
-          fireEvent.change(screen.getByTestId("fill-gradient-angle"), {
-            target: { value: "135" },
-          });
+          pick("gradientAngle", "135°");
         });
 
         it("runs the gradient at that angle", () => {
@@ -239,14 +269,28 @@ describe("fill gradient", () => {
 
       describe("and an end color is picked", () => {
         beforeEach(() => {
-          fireEvent.click(
-            screen.getByTestId(`fill-gradient-color-${COLOR_PALETTE.blue[2]}`),
-          );
+          pick("gradientColor", COLOR_PALETTE.blue[2]);
         });
 
         it("ends the gradient on that color", () => {
           expect(h.elements[0].fillGradient?.color).toBe(COLOR_PALETTE.blue[2]);
         });
+      });
+    });
+
+    describe("when nothing is selected and the rectangle tool has the gradient fill", () => {
+      beforeEach(() => {
+        run(actionChangeFillStyle, "gradient");
+        UI.clickTool("rectangle");
+        pick("gradientAngle", "45°");
+      });
+
+      it("sets the angle for new shapes", () => {
+        expect(h.state.currentItemFillGradient.angle).toBe(45);
+      });
+
+      it("draws the next shape at that angle", () => {
+        expect(drawRectangle().fillGradient?.angle).toBe(45);
       });
     });
   });
