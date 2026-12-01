@@ -2,6 +2,8 @@ import rough from "roughjs/bin/rough";
 
 import { Scene, newElementWith } from "@excalidraw/element";
 
+import type { Radians } from "@excalidraw/math";
+
 import { getDefaultAppState } from "../appState";
 import { renderStaticScene } from "../renderer/staticScene";
 import { Renderer } from "../scene/Renderer";
@@ -139,23 +141,37 @@ it("keeps painting unclipped after an element in a frame throws mid-blit", () =>
   expect(clipsAtDraw).toEqual([[]]);
 });
 
-it("keeps the canvas transform after a linked element far zoomed out", () => {
+/**
+ * Paints a rotated rectangle, linked or not, then another rectangle, and
+ * returns the transform at each image drawn. drawImage throws on a
+ * zero-sized canvas, as browsers do, and on the link icon when `refuseIcon`.
+ */
+const paintLinkedThenAnother = ({
+  link,
+  zoom,
+  refuseIcon = false,
+}: {
+  link: string | null;
+  zoom: number;
+  refuseIcon?: boolean;
+}) => {
   const linked = newElementWith(
     API.createElement({
       type: "rectangle",
       x: 0,
       y: 0,
-      width: 2000,
-      height: 2000,
+      width: 200,
+      height: 200,
+      angle: 0.5 as Radians,
     }),
-    { link: "https://example.com" },
+    { link },
   );
   const after = API.createElement({
     type: "rectangle",
-    x: 3000,
-    y: 3000,
-    width: 2000,
-    height: 2000,
+    x: 300,
+    y: 300,
+    width: 200,
+    height: 200,
   });
   const scene = new Scene([linked, after], { skipValidation: true });
   const appState: AppState = {
@@ -164,7 +180,7 @@ it("keeps the canvas transform after a linked element far zoomed out", () => {
     height: 500,
     offsetLeft: 0,
     offsetTop: 0,
-    zoom: { value: 0.03 as AppState["zoom"]["value"] },
+    zoom: { value: zoom as AppState["zoom"]["value"] },
   };
   const { elementsMap, visibleElements } = new Renderer(
     scene,
@@ -177,15 +193,17 @@ it("keeps the canvas transform after a linked element far zoomed out", () => {
   vi.spyOn(context, "drawImage").mockImplementation(((
     image: CanvasImageSource,
   ) => {
-    // as browsers do
-    if (
-      image instanceof HTMLCanvasElement &&
-      (image.width === 0 || image.height === 0)
-    ) {
+    if (!(image instanceof HTMLCanvasElement)) {
+      return;
+    }
+    if (image.width === 0 || image.height === 0) {
       throw new DOMException("zero-sized canvas", "InvalidStateError");
     }
-    const { a, b, c, d } = context.getTransform();
-    transformsAtDraw.push([a, b, c, d]);
+    if (refuseIcon && "zoom" in image) {
+      throw new DOMException("refused", "InvalidStateError");
+    }
+    const { a, b, c, d, e, f } = context.getTransform();
+    transformsAtDraw.push([a, b, c, d, e, f]);
   }) as typeof context.drawImage);
   vi.spyOn(console, "error").mockImplementation(() => {});
 
@@ -209,9 +227,41 @@ it("keeps the canvas transform after a linked element far zoomed out", () => {
     },
   });
 
-  expect(console.error).not.toHaveBeenCalled();
-  expect(transformsAtDraw).toEqual([
-    [0.03, 0, 0, 0.03],
-    [0.03, 0, 0, 0.03],
-  ]);
+  const errors = vi.mocked(console.error).mock.calls.length;
+  vi.restoreAllMocks();
+  return { transformsAtDraw, errors };
+};
+
+it("draws past a link icon too small to show, far zoomed out", () => {
+  const unlinked = paintLinkedThenAnother({ link: null, zoom: 0.03 });
+  const linked = paintLinkedThenAnother({
+    link: "https://example.com",
+    zoom: 0.03,
+  });
+
+  expect(linked).toEqual(unlinked);
+});
+
+it("draws the link icon once it is at least a pixel", () => {
+  const unlinked = paintLinkedThenAnother({ link: null, zoom: 1 });
+  const linked = paintLinkedThenAnother({
+    link: "https://example.com",
+    zoom: 1,
+  });
+
+  expect(linked.transformsAtDraw).toHaveLength(
+    unlinked.transformsAtDraw.length + 1,
+  );
+});
+
+it("keeps the canvas transform when drawing a link icon throws", () => {
+  const unlinked = paintLinkedThenAnother({ link: null, zoom: 1 });
+  const linked = paintLinkedThenAnother({
+    link: "https://example.com",
+    zoom: 1,
+    refuseIcon: true,
+  });
+
+  expect(linked.errors).toBe(1);
+  expect(linked.transformsAtDraw).toEqual(unlinked.transformsAtDraw);
 });

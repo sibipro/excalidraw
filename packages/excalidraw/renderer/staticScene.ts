@@ -291,7 +291,9 @@ const renderLinkIcon = (
     const pixels = window.devicePixelRatio * appState.zoom.value;
     // far zoomed out the icon is under a pixel, and drawImage throws on the
     // zero-sized canvas it would get
-    if (Math.floor(width * pixels) < 1 || Math.floor(height * pixels) < 1) {
+    const iconWidth = Math.floor(width * pixels);
+    const iconHeight = Math.floor(height * pixels);
+    if (iconWidth < 1 || iconHeight < 1) {
       return;
     }
     const centerX = x + width / 2;
@@ -311,17 +313,12 @@ const renderLinkIcon = (
         linkCanvas = Object.assign(document.createElement("canvas"), {
           zoom: appState.zoom.value,
         });
-        linkCanvas.width =
-          width * window.devicePixelRatio * appState.zoom.value;
-        linkCanvas.height =
-          height * window.devicePixelRatio * appState.zoom.value;
+        linkCanvas.width = iconWidth;
+        linkCanvas.height = iconHeight;
         linkIconCanvasCache[canvasKey] = linkCanvas;
 
         const linkCanvasCacheContext = linkCanvas.getContext("2d")!;
-        linkCanvasCacheContext.scale(
-          window.devicePixelRatio * appState.zoom.value,
-          window.devicePixelRatio * appState.zoom.value,
-        );
+        linkCanvasCacheContext.scale(pixels, pixels);
 
         // Seed a sane default so a corrupted color (silently rejected by the
         // canvas) falls back to white instead of a stale fillStyle.
