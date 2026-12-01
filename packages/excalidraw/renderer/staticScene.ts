@@ -288,58 +288,74 @@ const renderLinkIcon = (
       element.angle,
       appState,
     );
+    const pixels = window.devicePixelRatio * appState.zoom.value;
+    // far zoomed out the icon is under a pixel, and drawImage throws on the
+    // zero-sized canvas it would get
+    if (Math.floor(width * pixels) < 1 || Math.floor(height * pixels) < 1) {
+      return;
+    }
     const centerX = x + width / 2;
     const centerY = y + height / 2;
     context.save();
-    context.translate(appState.scrollX + centerX, appState.scrollY + centerY);
-    context.rotate(element.angle);
+    try {
+      context.translate(appState.scrollX + centerX, appState.scrollY + centerY);
+      context.rotate(element.angle);
 
-    const canvasKey = isElementLink(element.link)
-      ? "elementLink"
-      : "regularLink";
+      const canvasKey = isElementLink(element.link)
+        ? "elementLink"
+        : "regularLink";
 
-    let linkCanvas = linkIconCanvasCache[canvasKey];
+      let linkCanvas = linkIconCanvasCache[canvasKey];
 
-    if (!linkCanvas || linkCanvas.zoom !== appState.zoom.value) {
-      linkCanvas = Object.assign(document.createElement("canvas"), {
-        zoom: appState.zoom.value,
-      });
-      linkCanvas.width = width * window.devicePixelRatio * appState.zoom.value;
-      linkCanvas.height =
-        height * window.devicePixelRatio * appState.zoom.value;
-      linkIconCanvasCache[canvasKey] = linkCanvas;
+      if (!linkCanvas || linkCanvas.zoom !== appState.zoom.value) {
+        linkCanvas = Object.assign(document.createElement("canvas"), {
+          zoom: appState.zoom.value,
+        });
+        linkCanvas.width =
+          width * window.devicePixelRatio * appState.zoom.value;
+        linkCanvas.height =
+          height * window.devicePixelRatio * appState.zoom.value;
+        linkIconCanvasCache[canvasKey] = linkCanvas;
 
-      const linkCanvasCacheContext = linkCanvas.getContext("2d")!;
-      linkCanvasCacheContext.scale(
-        window.devicePixelRatio * appState.zoom.value,
-        window.devicePixelRatio * appState.zoom.value,
-      );
-
-      // Seed a sane default so a corrupted color (silently rejected by the
-      // canvas) falls back to white instead of a stale fillStyle.
-      linkCanvasCacheContext.fillStyle = COLOR_WHITE;
-      linkCanvasCacheContext.fillStyle =
-        appState.viewBackgroundColor || COLOR_WHITE;
-
-      linkCanvasCacheContext.fillRect(0, 0, width, height);
-
-      if (canvasKey === "elementLink") {
-        linkCanvasCacheContext.drawImage(ELEMENT_LINK_IMG, 0, 0, width, height);
-      } else {
-        linkCanvasCacheContext.drawImage(
-          EXTERNAL_LINK_IMG,
-          0,
-          0,
-          width,
-          height,
+        const linkCanvasCacheContext = linkCanvas.getContext("2d")!;
+        linkCanvasCacheContext.scale(
+          window.devicePixelRatio * appState.zoom.value,
+          window.devicePixelRatio * appState.zoom.value,
         );
-      }
 
-      linkCanvasCacheContext.restore();
+        // Seed a sane default so a corrupted color (silently rejected by the
+        // canvas) falls back to white instead of a stale fillStyle.
+        linkCanvasCacheContext.fillStyle = COLOR_WHITE;
+        linkCanvasCacheContext.fillStyle =
+          appState.viewBackgroundColor || COLOR_WHITE;
+
+        linkCanvasCacheContext.fillRect(0, 0, width, height);
+
+        if (canvasKey === "elementLink") {
+          linkCanvasCacheContext.drawImage(
+            ELEMENT_LINK_IMG,
+            0,
+            0,
+            width,
+            height,
+          );
+        } else {
+          linkCanvasCacheContext.drawImage(
+            EXTERNAL_LINK_IMG,
+            0,
+            0,
+            width,
+            height,
+          );
+        }
+
+        linkCanvasCacheContext.restore();
+      }
+      context.globalAlpha = renderState.opacity;
+      context.drawImage(linkCanvas, x - centerX, y - centerY, width, height);
+    } finally {
+      context.restore();
     }
-    context.globalAlpha = renderState.opacity;
-    context.drawImage(linkCanvas, x - centerX, y - centerY, width, height);
-    context.restore();
   }
 };
 

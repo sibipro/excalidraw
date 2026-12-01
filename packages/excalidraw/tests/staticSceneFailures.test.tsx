@@ -1,6 +1,6 @@
 import rough from "roughjs/bin/rough";
 
-import { Scene } from "@excalidraw/element";
+import { Scene, newElementWith } from "@excalidraw/element";
 
 import { getDefaultAppState } from "../appState";
 import { renderStaticScene } from "../renderer/staticScene";
@@ -137,4 +137,81 @@ it("keeps painting unclipped after an element in a frame throws mid-blit", () =>
   expect(thrown).toBe(true);
   expect(console.error).toHaveBeenCalled();
   expect(clipsAtDraw).toEqual([[]]);
+});
+
+it("keeps the canvas transform after a linked element far zoomed out", () => {
+  const linked = newElementWith(
+    API.createElement({
+      type: "rectangle",
+      x: 0,
+      y: 0,
+      width: 2000,
+      height: 2000,
+    }),
+    { link: "https://example.com" },
+  );
+  const after = API.createElement({
+    type: "rectangle",
+    x: 3000,
+    y: 3000,
+    width: 2000,
+    height: 2000,
+  });
+  const scene = new Scene([linked, after], { skipValidation: true });
+  const appState: AppState = {
+    ...getDefaultAppState(),
+    width: 500,
+    height: 500,
+    offsetLeft: 0,
+    offsetTop: 0,
+    zoom: { value: 0.03 as AppState["zoom"]["value"] },
+  };
+  const { elementsMap, visibleElements } = new Renderer(
+    scene,
+  ).getRenderableElements({ ...appState, selectedElements: [] });
+
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 500;
+  const context = canvas.getContext("2d")!;
+  const transformsAtDraw: number[][] = [];
+  vi.spyOn(context, "drawImage").mockImplementation(((
+    image: CanvasImageSource,
+  ) => {
+    // as browsers do
+    if (
+      image instanceof HTMLCanvasElement &&
+      (image.width === 0 || image.height === 0)
+    ) {
+      throw new DOMException("zero-sized canvas", "InvalidStateError");
+    }
+    const { a, b, c, d } = context.getTransform();
+    transformsAtDraw.push([a, b, c, d]);
+  }) as typeof context.drawImage);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+
+  renderStaticScene({
+    canvas,
+    rc: rough.canvas(canvas),
+    scale: 1,
+    elementsMap,
+    allElementsMap: scene.getNonDeletedElementsMap(),
+    visibleElements,
+    appState,
+    renderConfig: {
+      imageCache: new Map(),
+      renderGrid: false,
+      isExporting: false,
+      canvasBackgroundColor: "#fff",
+      embedsValidationStatus: new Map(),
+      elementsPendingErasure: new Set(),
+      pendingFlowchartNodes: null,
+      theme: "light",
+    },
+  });
+
+  expect(console.error).not.toHaveBeenCalled();
+  expect(transformsAtDraw).toEqual([
+    [0.03, 0, 0, 0.03],
+    [0.03, 0, 0, 0.03],
+  ]);
 });
