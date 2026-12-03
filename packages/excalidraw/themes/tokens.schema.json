@@ -24,7 +24,17 @@
                 "roundness": { "enum": ["sharp", "round"] },
                 "arrowhead": { "enum": ["arrow", "bar", "circle", "circle_outline", "triangle", "triangle_outline", "diamond", "diamond_outline"] },
                 "arrowType": { "enum": ["sharp", "round"] },
-                "fill": { "enum": ["solid", "hachure", "cross-hatch", "zigzag"] }
+                "fill": { "enum": ["solid", "hachure", "cross-hatch", "zigzag"] },
+                "stripe": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["colors"],
+                  "description": "arrows and lines drawn in the theme's ink alternate these two colors along their length",
+                  "properties": {
+                    "colors": { "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 2, "description": "two names of color.palette or color.note tokens" },
+                    "period": { "type": "number", "exclusiveMinimum": 0, "description": "one band of each color, in scene units; default 16" }
+                  }
+                }
               }
             },
             "pen": { "type": "object", "additionalProperties": false, "properties": { "pressure": { "type": "boolean", "description": "false draws freehand at a constant width" } } },
