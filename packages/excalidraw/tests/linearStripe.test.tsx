@@ -3,7 +3,10 @@ import { exportToCanvas } from "@excalidraw/utils";
 import { readCssTheme } from "../cssTheme";
 import { exportToSvg } from "../scene/export";
 
+import { Excalidraw } from "../index";
+
 import { API } from "./helpers/api";
+import { render, waitFor } from "./test-utils";
 
 import type { CanvasTheme } from "../cssTheme";
 
@@ -148,5 +151,73 @@ describe("a theme's stripe on lines", () => {
       .map(({ props }) => props.value);
     expect(fills).toContain("#d5ecdc");
     expect(fills).not.toContain(HOLLY);
+  });
+
+  it("keeps an outline arrowhead hollow", async () => {
+    const arrow = API.createElement({
+      type: "arrow",
+      strokeColor: INK,
+      endArrowhead: "triangle_outline",
+      roughness: 0,
+      width: 200,
+      height: 0,
+      points: [
+        [0, 0],
+        [200, 0],
+      ] as any,
+    });
+    const canvas = await exportToCanvas({
+      elements: [arrow],
+      files: {},
+      canvasTheme: theme,
+    });
+    const events: { type: string; props: Record<string, unknown> }[] = (
+      canvas.getContext("2d") as any
+    ).__getEvents();
+    expect(
+      events
+        .filter(({ type }) => type === "fillStyle")
+        .map(({ props }) => props.value),
+    ).not.toContain(HOLLY);
+  });
+
+  it("redraws an arrow already on screen when the theme starts striping", async () => {
+    const plain = `:scope { --element-stroke-color: ${INK}; }`;
+    const striped = `:scope { --element-stroke-color: ${INK}; --canvas-linear-stripe: ${HOLLY} ${SNOW} 16; }`;
+    const arrow = API.createElement({
+      type: "arrow",
+      strokeColor: INK,
+      roughness: 0,
+      width: 200,
+      height: 0,
+      points: [
+        [0, 0],
+        [200, 0],
+      ] as any,
+    });
+    const dashes: number[][] = [];
+    const setLineDash = CanvasRenderingContext2D.prototype.setLineDash;
+    vi.spyOn(
+      CanvasRenderingContext2D.prototype,
+      "setLineDash",
+    ).mockImplementation(function (
+      this: CanvasRenderingContext2D,
+      segments: Iterable<number>,
+    ) {
+      dashes.push([...segments]);
+      setLineDash.call(this, segments);
+    });
+    const { rerender } = await render(
+      <Excalidraw css={plain} initialData={{ elements: [arrow] }} />,
+    );
+    await waitFor(() => expect(window.h.elements).toHaveLength(1));
+    API.setAppState({ width: 1024, height: 768 });
+    await waitFor(() => expect(window.h.state.width).toBe(1024));
+    expect(dashes).not.toContainEqual([8, 8]);
+
+    rerender(<Excalidraw css={striped} initialData={{ elements: [arrow] }} />);
+
+    await waitFor(() => expect(dashes).toContainEqual([8, 8]));
+    vi.restoreAllMocks();
   });
 });

@@ -643,7 +643,7 @@ export const stripedLinearShapes = (
     return null;
   }
   const [first, second] = stripe.colors.map((color) =>
-    applyDarkModeFilter(color, dark),
+    applyDarkModeFilter(color, dark && !hasLiteralColor(element)),
   );
   const band = stripe.period / 2;
   const stroke = (
@@ -665,9 +665,7 @@ export const stripedLinearShapes = (
     options: {
       ...shape.options,
       stroke: first,
-      ...(shape.options.fill && shape.options.fill !== "transparent"
-        ? { fill: first }
-        : {}),
+      ...(shape.options.fill === shape.options.stroke ? { fill: first } : {}),
     },
   });
   const fill: Drawable[] = line.sets.some(({ type }) => type !== "path")
