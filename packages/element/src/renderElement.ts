@@ -100,6 +100,7 @@ import type {
 } from "./types";
 
 import type { RoughCanvas } from "roughjs/bin/canvas";
+import type { Drawable } from "roughjs/bin/core";
 
 const isPendingImageElement = (
   element: ExcalidrawElement,
@@ -611,6 +612,76 @@ const drawButtonIcon = (
   context.restore();
 };
 
+/** below this many screen pixels a band reads as noise, so the line is
+ * drawn in its first color alone */
+const MIN_STRIPE_BAND_PX = 4;
+
+/** how much wider, in scene units, the first color is drawn under the bands,
+ * so a pale second color keeps an edge on a pale canvas */
+const STRIPE_RIM = 1;
+
+/** The passes that draw an arrow or line as the theme's stripe, or null when
+ * it is not a solid line stroked in the theme's ink: the path in the first color one unit
+ * wider, then in the second, then bands of the first on top; arrowheads in
+ * the first color. Below `MIN_STRIPE_BAND_PX` a band on screen, the path is
+ * one pass of the first color. */
+export const stripedLinearShapes = (
+  element: NonDeletedExcalidrawElement,
+  shapes: readonly Drawable[],
+  canvasTheme: StaticCanvasRenderConfig["canvasTheme"],
+  dark: boolean,
+  screenScale: number,
+): Drawable[] | null => {
+  const stripe = canvasTheme?.linearStripe;
+  const [line, ...heads] = shapes;
+  if (
+    !stripe ||
+    !line ||
+    element.strokeStyle !== "solid" ||
+    element.strokeColor.toLowerCase() !== stripe.ink.toLowerCase()
+  ) {
+    return null;
+  }
+  const [first, second] = stripe.colors.map((color) =>
+    applyDarkModeFilter(color, dark && !hasLiteralColor(element)),
+  );
+  const band = stripe.period / 2;
+  const stroke = (
+    shape: Drawable,
+    color: string,
+    { dash, widen = 0 }: { dash?: number[]; widen?: number } = {},
+  ): Drawable => ({
+    ...shape,
+    sets: shape.sets.filter(({ type }) => type === "path"),
+    options: {
+      ...shape.options,
+      stroke: color,
+      strokeWidth: shape.options.strokeWidth + widen,
+      strokeLineDash: dash,
+    },
+  });
+  const head = (shape: Drawable): Drawable => ({
+    ...shape,
+    options: {
+      ...shape.options,
+      stroke: first,
+      ...(shape.options.fill === shape.options.stroke ? { fill: first } : {}),
+    },
+  });
+  const fill: Drawable[] = line.sets.some(({ type }) => type !== "path")
+    ? [{ ...line, sets: line.sets.filter(({ type }) => type !== "path") }]
+    : [];
+  const path =
+    band * screenScale < MIN_STRIPE_BAND_PX
+      ? [stroke(line, first)]
+      : [
+          stroke(line, first, { widen: STRIPE_RIM }),
+          stroke(line, second),
+          stroke(line, first, { dash: [band, band] }),
+        ];
+  return [...fill, ...path, ...heads.map(head)];
+};
+
 const drawElementOnCanvas = (
   element: NonDeletedExcalidrawElement,
   rc: RoughCanvas,
@@ -696,11 +767,20 @@ const drawElementOnCanvas = (
       context.lineJoin = "round";
       context.lineCap = "round";
 
-      ShapeCache.generateElementShape(element, renderConfig).forEach(
-        (shape) => {
-          rc.draw(shape);
-        },
+      const shapes = ShapeCache.generateElementShape(element, renderConfig);
+      const { a, b } = context.getTransform();
+      const striped = stripedLinearShapes(
+        element,
+        shapes,
+        renderConfig.canvasTheme,
+        renderConfig.theme === THEME.DARK,
+        Math.hypot(a, b),
       );
+      (striped ?? shapes).forEach((shape) => {
+        context.lineCap =
+          striped && shape.options.strokeLineDash ? "butt" : "round";
+        rc.draw(shape);
+      });
       break;
     }
     case "freedraw": {
@@ -1002,7 +1082,7 @@ const reusableElementCanvas = (
     prevElementWithCanvas.theme !== renderConfig.theme ||
     prevElementWithCanvas.imageCrop !== imageCrop ||
     prevElementWithCanvas.containingFrameOpacity !== containingFrameOpacity ||
-    (isStickyNoteElement(element) &&
+    ((isStickyNoteElement(element) || isLinearElement(element)) &&
       prevElementWithCanvas.canvasTheme !== renderConfig.canvasTheme) ||
     hasStalePhase(prevElementWithCanvas, element, elementsMap, appState)
   ) {

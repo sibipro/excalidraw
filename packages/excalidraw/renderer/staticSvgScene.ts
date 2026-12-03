@@ -24,6 +24,7 @@ import {
   getBoundTextPadding,
   getElementDetailScale,
   hashString,
+  stripedLinearShapes,
 } from "@excalidraw/element";
 import { getUncroppedWidthAndHeight } from "@excalidraw/element";
 import {
@@ -523,7 +524,14 @@ const renderElementToSvg = (
       group.setAttribute("stroke-linecap", "round");
 
       const shapes = ShapeCache.generateElementShape(element, renderConfig);
-      shapes.forEach((shape) => {
+      const striped = stripedLinearShapes(
+        element,
+        shapes,
+        renderConfig.canvasTheme,
+        renderConfig.theme === THEME.DARK,
+        Infinity,
+      );
+      (striped ?? shapes).forEach((shape) => {
         const node = roughSVGDrawWithPrecision(
           rsvg,
           shape,
@@ -545,6 +553,9 @@ const renderElementToSvg = (
           element.backgroundColor !== "transparent"
         ) {
           node.setAttribute("fill-rule", "evenodd");
+        }
+        if (striped && shape.options.strokeLineDash) {
+          node.setAttribute("stroke-linecap", "butt");
         }
         group.appendChild(node);
       });

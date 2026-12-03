@@ -70,6 +70,7 @@ export type SVGRenderConfig = {
    */
   reuseImages: boolean;
   theme: AppState["theme"];
+  canvasTheme?: CanvasTheme;
 };
 
 export type InteractiveCanvasRenderConfig = {

@@ -554,6 +554,7 @@ export const exportToSvg = async (
         : new Map(),
       reuseImages: opts?.reuseImages ?? true,
       theme: exportWithDarkMode ? THEME.DARK : THEME.LIGHT,
+      canvasTheme: exportedCanvasTheme(opts?.canvasTheme),
     },
   );
 

@@ -67,6 +67,13 @@ export type CanvasTheme = Readonly<{
   stickyNoteEdgeWidth?: number;
   /** `transparent` draws no edge */
   stickyNoteEdgeColor?: string;
+  /** arrows and lines stroked in `ink` alternate these two colors, each
+   * band `period / 2` scene units long */
+  linearStripe?: Readonly<{
+    colors: readonly [string, string];
+    period: number;
+    ink: string;
+  }>;
 }>;
 
 /** The appState fields a theme may seed: new-element defaults and swatches. */
@@ -281,6 +288,18 @@ const stickyNoteEdge = (
     : {};
 };
 
+/** `<color> <color> <period>`, for lines stroked in the theme's `ink` */
+const linearStripe = (
+  value: string,
+  ink: string | undefined,
+): CanvasTheme["linearStripe"] => {
+  const [first = "", second = "", period = ""] = value.split(/\s+/);
+  const length = positiveNumber(period);
+  return ink && opaqueColor(first) && opaqueColor(second) && length
+    ? { colors: [first, second], period: length, ink }
+    : undefined;
+};
+
 const isColorTuple = (colors: string[]): colors is [...ColorTuple] =>
   colors.length === 5;
 
@@ -334,16 +353,22 @@ const definedEntries = <T extends Record<string, unknown>>(record: T) =>
   ) as { [K in keyof T]?: Exclude<T[K], undefined> };
 
 /** The part of the theme exports paint: the backdrop, when the theme says
- * exports draw it. Everything else in an export is the scene's own. */
+ * exports draw it, and the stripe on lines. Everything else in an export is
+ * the scene's own. */
 export const exportedCanvasTheme = (
   canvasTheme: CanvasTheme | undefined,
-): CanvasTheme | undefined =>
-  canvasTheme?.backdropExport && canvasTheme.backdropImage
-    ? definedEntries({
-        backdropImage: canvasTheme.backdropImage,
-        backdropSize: canvasTheme.backdropSize,
-      })
-    : undefined;
+): CanvasTheme | undefined => {
+  const exported = definedEntries({
+    ...(canvasTheme?.backdropExport && canvasTheme.backdropImage
+      ? {
+          backdropImage: canvasTheme.backdropImage,
+          backdropSize: canvasTheme.backdropSize,
+        }
+      : {}),
+    linearStripe: canvasTheme?.linearStripe,
+  });
+  return Object.keys(exported).length ? exported : undefined;
+};
 
 /** The theme alone draws the grid: grid mode only snaps. */
 export const themeDrawsGrid = (canvas: CanvasTheme) =>
@@ -385,6 +410,10 @@ export const readCssTheme = (style: {
       style.getPropertyValue("--ui-font").trim() || undefined,
     ...stickyNoteShadow(read("--canvas-sticky-note-shadow")),
     ...stickyNoteEdge(read("--canvas-sticky-note-edge")),
+    linearStripe: linearStripe(
+      read("--canvas-linear-stripe"),
+      opaqueColor(read("--element-stroke-color")),
+    ),
   });
 
   const appState: CssThemeAppState = definedEntries({

@@ -5431,7 +5431,9 @@ ${css}
     }
     const prev = this.cssTheme;
     const next = readCssTheme(this.ownerWindow.getComputedStyle(container));
-    const canvasChanged = !isShallowEqual(prev.canvas, next.canvas);
+    const canvasChanged = !isShallowEqual(prev.canvas, next.canvas, {
+      linearStripe: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+    });
     const appStateChanged =
       JSON.stringify(prev.appState) !== JSON.stringify(next.appState);
     const palettesChanged =

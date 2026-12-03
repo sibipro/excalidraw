@@ -27,6 +27,7 @@ type Overrides = {
   papers?: Record<string, string>;
   noteInk?: string;
   backdrop?: unknown;
+  stripe?: unknown;
 };
 
 const tokens = ({
@@ -40,6 +41,7 @@ const tokens = ({
   papers,
   noteInk,
   backdrop,
+  stripe,
 }: Overrides = {}): ThemeTokens => ({
   $description: "A quiet test theme.",
   $extensions: {
@@ -52,6 +54,7 @@ const tokens = ({
         arrowhead: "arrow",
         arrowType: "sharp",
         fill: "solid",
+        ...(stripe !== undefined && { stripe }),
       },
       pen: { pressure: true },
       surface,
@@ -109,6 +112,35 @@ const MODE = `$extensions["${THEME_TOKENS_VENDOR}"].mode`;
 const picks = (css: string, name: string) => property(css, name)!.split(" ");
 
 describe("generateThemeCss", () => {
+  it("writes a stripe for lines from a palette and a note color", () => {
+    const { css, warnings } = generateThemeCss(
+      tokens({
+        papers: { snow: "#fffdf8" },
+        stripe: { colors: ["hue-0", "snow"], period: 12 },
+      }),
+    );
+    expect(property(css, "--canvas-linear-stripe")).toBe("#9e3a33 #fffdf8 12");
+    expect(warnings).toEqual([]);
+  });
+
+  it("writes no stripe when the theme asks for none", () => {
+    expect(
+      property(generateThemeCss(tokens()).css, "--canvas-linear-stripe"),
+    ).toBeUndefined();
+  });
+
+  it("warns about a stripe color that names no token", () => {
+    const { css, warnings } = generateThemeCss(
+      tokens({ stripe: { colors: ["hue-0", "tinsel"] } }),
+    );
+    expect(property(css, "--canvas-linear-stripe")).toBeUndefined();
+    expect(warnings).toContainEqual(
+      expect.objectContaining({
+        token: `$extensions["${THEME_TOKENS_VENDOR}"].stroke.stripe`,
+      }),
+    );
+  });
+
   it("writes the tokens' choices as the editor's custom properties", () => {
     const { css } = generateThemeCss(tokens());
 
