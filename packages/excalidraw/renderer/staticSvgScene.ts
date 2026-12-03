@@ -554,7 +554,7 @@ const renderElementToSvg = (
         ) {
           node.setAttribute("fill-rule", "evenodd");
         }
-        if (shape.options.strokeLineDash) {
+        if (striped && shape.options.strokeLineDash) {
           node.setAttribute("stroke-linecap", "butt");
         }
         group.appendChild(node);

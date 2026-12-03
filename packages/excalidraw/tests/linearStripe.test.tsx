@@ -16,10 +16,15 @@ const theme: CanvasTheme = {
 };
 
 /** the stroke colors and line dashes an export painted */
-const painted = async (strokeColor: string, exportScale = 1) => {
+const painted = async (
+  strokeColor: string,
+  exportScale = 1,
+  strokeStyle: "solid" | "dashed" = "solid",
+) => {
   const arrow = API.createElement({
     type: "arrow",
     strokeColor,
+    strokeStyle,
     roughness: 0,
     width: 200,
     height: 0,
@@ -76,6 +81,12 @@ describe("a theme's stripe on lines", () => {
     expect(strokes).toContain(HOLLY);
     expect(strokes).not.toContain(SNOW);
     expect(dashes).not.toContainEqual([8, 8]);
+  });
+
+  it("leaves a dashed arrow dashed, in the theme's ink", async () => {
+    const { strokes } = await painted(INK, 1, "dashed");
+    expect(strokes).toContain(INK);
+    expect(strokes).not.toContain(HOLLY);
   });
 
   it("leaves an arrow a person colored in its own color", async () => {

@@ -621,7 +621,7 @@ const MIN_STRIPE_BAND_PX = 4;
 const STRIPE_RIM = 1;
 
 /** The passes that draw an arrow or line as the theme's stripe, or null when
- * it is not stroked in the theme's ink: the path in the first color one unit
+ * it is not a solid line stroked in the theme's ink: the path in the first color one unit
  * wider, then in the second, then bands of the first on top; arrowheads in
  * the first color. Below `MIN_STRIPE_BAND_PX` a band on screen, the path is
  * one pass of the first color. */
@@ -633,8 +633,11 @@ export const stripedLinearShapes = (
   screenScale: number,
 ): Drawable[] | null => {
   const stripe = canvasTheme?.linearStripe;
+  const [line, ...heads] = shapes;
   if (
     !stripe ||
+    !line ||
+    element.strokeStyle !== "solid" ||
     element.strokeColor.toLowerCase() !== stripe.ink.toLowerCase()
   ) {
     return null;
@@ -643,7 +646,6 @@ export const stripedLinearShapes = (
     applyDarkModeFilter(color, dark),
   );
   const band = stripe.period / 2;
-  const [line, ...heads] = shapes;
   const stroke = (
     shape: Drawable,
     color: string,
@@ -777,7 +779,8 @@ const drawElementOnCanvas = (
         Math.hypot(a, b),
       );
       (striped ?? shapes).forEach((shape) => {
-        context.lineCap = shape.options.strokeLineDash ? "butt" : "round";
+        context.lineCap =
+          striped && shape.options.strokeLineDash ? "butt" : "round";
         rc.draw(shape);
       });
       break;
