@@ -100,6 +100,7 @@ import type {
 } from "./types";
 
 import type { RoughCanvas } from "roughjs/bin/canvas";
+import type { Drawable } from "roughjs/bin/core";
 
 const isPendingImageElement = (
   element: ExcalidrawElement,
@@ -611,6 +612,70 @@ const drawButtonIcon = (
   context.restore();
 };
 
+/** below this many screen pixels a band reads as noise, so the line is
+ * drawn in its first color alone */
+const MIN_STRIPE_BAND_PX = 4;
+
+/** how much wider, in scene units, the first color is drawn under the bands,
+ * so a pale second color keeps an edge on a pale canvas */
+const STRIPE_RIM = 1;
+
+/** the theme's stripe for an arrow or line stroked in the theme's ink */
+const linearStripeOf = (
+  element: NonDeletedExcalidrawElement,
+  canvasTheme: StaticCanvasRenderConfig["canvasTheme"],
+) => {
+  const stripe = canvasTheme?.linearStripe;
+  return stripe &&
+    element.strokeColor.toLowerCase() === stripe.ink.toLowerCase()
+    ? stripe
+    : null;
+};
+
+/** the line's path in the second color under bands of the first, on a rim
+ * of the first; the arrowheads in the first color */
+const drawStripedLinear = (
+  shapes: readonly Drawable[],
+  [first, second]: string[],
+  period: number,
+  rc: RoughCanvas,
+  context: CanvasRenderingContext2D,
+) => {
+  const [line, ...heads] = shapes;
+  const band = period / 2;
+  const recolor = (
+    shape: Drawable,
+    color: string,
+    dash?: number[],
+    widen = 0,
+  ) => ({
+    ...shape,
+    options: {
+      ...shape.options,
+      stroke: color,
+      strokeWidth: shape.options.strokeWidth + widen,
+      ...(shape.options.fill && shape.options.fill !== "transparent"
+        ? { fill: color }
+        : {}),
+      strokeLineDash: dash,
+    },
+  });
+  const { a, b } = context.getTransform();
+  const screenBand = band * Math.hypot(a, b);
+  if (line && screenBand >= MIN_STRIPE_BAND_PX) {
+    rc.draw(recolor(line, first, undefined, STRIPE_RIM));
+    rc.draw(recolor(line, second));
+    const lineCap = context.lineCap;
+    context.lineCap = "butt";
+    rc.draw(recolor(line, first, [band, band]));
+    context.lineCap = lineCap;
+  }
+  if (line && screenBand < MIN_STRIPE_BAND_PX) {
+    rc.draw(recolor(line, first));
+  }
+  heads.forEach((head) => rc.draw(recolor(head, first)));
+};
+
 const drawElementOnCanvas = (
   element: NonDeletedExcalidrawElement,
   rc: RoughCanvas,
@@ -696,10 +761,20 @@ const drawElementOnCanvas = (
       context.lineJoin = "round";
       context.lineCap = "round";
 
-      ShapeCache.generateElementShape(element, renderConfig).forEach(
-        (shape) => {
-          rc.draw(shape);
-        },
+      const shapes = ShapeCache.generateElementShape(element, renderConfig);
+      const stripe = linearStripeOf(element, renderConfig.canvasTheme);
+      if (!stripe) {
+        shapes.forEach((shape) => rc.draw(shape));
+        break;
+      }
+      drawStripedLinear(
+        shapes,
+        stripe.colors.map((color) =>
+          applyDarkModeFilter(color, renderConfig.theme === THEME.DARK),
+        ),
+        stripe.period,
+        rc,
+        context,
       );
       break;
     }
@@ -1002,7 +1077,7 @@ const reusableElementCanvas = (
     prevElementWithCanvas.theme !== renderConfig.theme ||
     prevElementWithCanvas.imageCrop !== imageCrop ||
     prevElementWithCanvas.containingFrameOpacity !== containingFrameOpacity ||
-    (isStickyNoteElement(element) &&
+    ((isStickyNoteElement(element) || isLinearElement(element)) &&
       prevElementWithCanvas.canvasTheme !== renderConfig.canvasTheme) ||
     hasStalePhase(prevElementWithCanvas, element, elementsMap, appState)
   ) {

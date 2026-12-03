@@ -386,7 +386,13 @@ ${tokens.description.replace(/(.{1,72})(\s|$)/g, " * $1\n").trimEnd()}
   --canvas-sticky-note-edge: ${NOTE_EDGES[tokens.note.edge]({
     ink: noteInkShown,
     accent,
-  })};
+  })};${
+    tokens.stroke.stripe
+      ? `\n  --canvas-linear-stripe: ${tokens.stroke.stripe.colors
+          .map(store)
+          .join(" ")} ${tokens.stroke.stripe.period};`
+      : ""
+  }
   --color-selection: ${accent};
 
   --element-stroke-color: ${store(elementInk)};

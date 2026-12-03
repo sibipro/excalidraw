@@ -64,6 +64,8 @@ export type ThemeSpec = {
     arrowhead: typeof ARROWHEADS[number];
     arrowType: typeof ARROW_TYPES[number];
     fill: typeof FILLS[number];
+    /** arrows and lines in the theme's ink draw as two alternating colors */
+    stripe?: ThemeStripe;
   };
   pen: {
     pressure: boolean;
@@ -99,6 +101,12 @@ export type ThemeSpec = {
   backdrop?: string | ThemeBackdropTile;
   /** CSS appended verbatim; prefix each selector with `:scope ` */
   extra?: string;
+};
+
+/** two colors alternating along a line, each band `period / 2` scene units long */
+export type ThemeStripe = {
+  colors: [string, string];
+  period: number;
 };
 
 /** an SVG tile repeated under the grid, in world coordinates */
@@ -173,6 +181,7 @@ const DEFAULTS = {
   frameWidth: 1,
   frameRadius: 4,
   frameNameSize: 12,
+  stripePeriod: 16,
 } as const;
 
 /** the names a designer's export may give each role */
@@ -980,6 +989,39 @@ export const readThemeTokens = (
       arrowhead: choice(["stroke", "arrowhead"], ARROWHEADS, "arrow"),
       arrowType: choice(["stroke", "arrowType"], ARROW_TYPES, "round"),
       fill: choice(["stroke", "fill"], FILLS, "solid"),
+      ...definedEntries({
+        stripe: field<ThemeStripe | undefined>(
+          ["stroke", "stripe"],
+          (value) => {
+            if (!isRecord(value) || !Array.isArray(value.colors)) {
+              return undefined;
+            }
+            const named = new Map([
+              ...palette.map(({ path, color }): [string, string] => [
+                path.slice(PALETTE.length),
+                color,
+              ]),
+              ...papers.map(({ path, color }): [string, string] => [
+                path.slice(NOTE.length),
+                color,
+              ]),
+            ]);
+            const [first, second] = value.colors.map((name) =>
+              typeof name === "string" ? named.get(name) : undefined,
+            );
+            const period = value.period ?? DEFAULTS.stripePeriod;
+            return value.colors.length === 2 &&
+              first &&
+              second &&
+              typeof period === "number" &&
+              period > 0
+              ? { colors: [first, second], period }
+              : undefined;
+          },
+          undefined,
+          "{ colors: two names of color.palette or color.note tokens, period?: a length above 0 }",
+        ),
+      }),
     },
     pen: {
       pressure: field(
@@ -1262,6 +1304,29 @@ export const THEME_TOKENS_SCHEMA = {
                 arrowhead: { enum: ARROWHEADS },
                 arrowType: { enum: ARROW_TYPES },
                 fill: { enum: FILLS },
+                stripe: {
+                  type: "object",
+                  additionalProperties: false,
+                  required: ["colors"],
+                  description:
+                    "arrows and lines drawn in the theme's ink alternate these two colors along their length",
+                  properties: {
+                    colors: {
+                      type: "array",
+                      items: { type: "string" },
+                      minItems: 2,
+                      maxItems: 2,
+                      description:
+                        "two names of color.palette or color.note tokens",
+                    },
+                    period: {
+                      type: "number",
+                      exclusiveMinimum: 0,
+                      description:
+                        "one band of each color, in scene units; default 16",
+                    },
+                  },
+                },
               },
             },
             pen: {
