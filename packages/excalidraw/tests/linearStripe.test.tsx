@@ -1,6 +1,7 @@
 import { exportToCanvas } from "@excalidraw/utils";
 
 import { readCssTheme } from "../cssTheme";
+import { exportToSvg } from "../scene/export";
 
 import { API } from "./helpers/api";
 
@@ -81,5 +82,60 @@ describe("a theme's stripe on lines", () => {
     const { strokes } = await painted("#28648a");
     expect(strokes).toContain("#28648a");
     expect(strokes).not.toContain(HOLLY);
+  });
+
+  it("draws the bands in an SVG export too", async () => {
+    const arrow = API.createElement({
+      type: "arrow",
+      strokeColor: INK,
+      roughness: 0,
+      width: 200,
+      height: 0,
+      points: [
+        [0, 0],
+        [200, 0],
+      ] as any,
+    });
+    const svg = await exportToSvg(
+      [arrow],
+      { exportBackground: false, viewBackgroundColor: "#ffffff" },
+      {},
+      { canvasTheme: theme },
+    );
+    const strokes = [...svg.querySelectorAll("path")].map((path) =>
+      path.getAttribute("stroke"),
+    );
+    expect(strokes).toEqual(expect.arrayContaining([HOLLY, SNOW]));
+    expect(svg.querySelector("[stroke-dasharray]")).not.toBeNull();
+  });
+
+  it("keeps a closed line's own fill", async () => {
+    const loop = API.createElement({
+      type: "line",
+      strokeColor: INK,
+      backgroundColor: "#d5ecdc",
+      roughness: 0,
+      width: 100,
+      height: 100,
+      points: [
+        [0, 0],
+        [100, 0],
+        [100, 100],
+        [0, 0],
+      ] as any,
+    });
+    const canvas = await exportToCanvas({
+      elements: [loop],
+      files: {},
+      canvasTheme: theme,
+    });
+    const events: { type: string; props: Record<string, unknown> }[] = (
+      canvas.getContext("2d") as any
+    ).__getEvents();
+    const fills = events
+      .filter(({ type }) => type === "fillStyle")
+      .map(({ props }) => props.value);
+    expect(fills).toContain("#d5ecdc");
+    expect(fills).not.toContain(HOLLY);
   });
 });

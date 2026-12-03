@@ -620,60 +620,66 @@ const MIN_STRIPE_BAND_PX = 4;
  * so a pale second color keeps an edge on a pale canvas */
 const STRIPE_RIM = 1;
 
-/** the theme's stripe for an arrow or line stroked in the theme's ink */
-const linearStripeOf = (
+/** The passes that draw an arrow or line as the theme's stripe, or null when
+ * it is not stroked in the theme's ink: the path in the first color one unit
+ * wider, then in the second, then bands of the first on top; arrowheads in
+ * the first color. Below `MIN_STRIPE_BAND_PX` a band on screen, the path is
+ * one pass of the first color. */
+export const stripedLinearShapes = (
   element: NonDeletedExcalidrawElement,
-  canvasTheme: StaticCanvasRenderConfig["canvasTheme"],
-) => {
-  const stripe = canvasTheme?.linearStripe;
-  return stripe &&
-    element.strokeColor.toLowerCase() === stripe.ink.toLowerCase()
-    ? stripe
-    : null;
-};
-
-/** the line's path in the second color under bands of the first, on a rim
- * of the first; the arrowheads in the first color */
-const drawStripedLinear = (
   shapes: readonly Drawable[],
-  [first, second]: string[],
-  period: number,
-  rc: RoughCanvas,
-  context: CanvasRenderingContext2D,
-) => {
+  canvasTheme: StaticCanvasRenderConfig["canvasTheme"],
+  dark: boolean,
+  screenScale: number,
+): Drawable[] | null => {
+  const stripe = canvasTheme?.linearStripe;
+  if (
+    !stripe ||
+    element.strokeColor.toLowerCase() !== stripe.ink.toLowerCase()
+  ) {
+    return null;
+  }
+  const [first, second] = stripe.colors.map((color) =>
+    applyDarkModeFilter(color, dark),
+  );
+  const band = stripe.period / 2;
   const [line, ...heads] = shapes;
-  const band = period / 2;
-  const recolor = (
+  const stroke = (
     shape: Drawable,
     color: string,
-    dash?: number[],
-    widen = 0,
-  ) => ({
+    { dash, widen = 0 }: { dash?: number[]; widen?: number } = {},
+  ): Drawable => ({
     ...shape,
+    sets: shape.sets.filter(({ type }) => type === "path"),
     options: {
       ...shape.options,
       stroke: color,
       strokeWidth: shape.options.strokeWidth + widen,
-      ...(shape.options.fill && shape.options.fill !== "transparent"
-        ? { fill: color }
-        : {}),
       strokeLineDash: dash,
     },
   });
-  const { a, b } = context.getTransform();
-  const screenBand = band * Math.hypot(a, b);
-  if (line && screenBand >= MIN_STRIPE_BAND_PX) {
-    rc.draw(recolor(line, first, undefined, STRIPE_RIM));
-    rc.draw(recolor(line, second));
-    const lineCap = context.lineCap;
-    context.lineCap = "butt";
-    rc.draw(recolor(line, first, [band, band]));
-    context.lineCap = lineCap;
-  }
-  if (line && screenBand < MIN_STRIPE_BAND_PX) {
-    rc.draw(recolor(line, first));
-  }
-  heads.forEach((head) => rc.draw(recolor(head, first)));
+  const head = (shape: Drawable): Drawable => ({
+    ...shape,
+    options: {
+      ...shape.options,
+      stroke: first,
+      ...(shape.options.fill && shape.options.fill !== "transparent"
+        ? { fill: first }
+        : {}),
+    },
+  });
+  const fill: Drawable[] = line.sets.some(({ type }) => type !== "path")
+    ? [{ ...line, sets: line.sets.filter(({ type }) => type !== "path") }]
+    : [];
+  const path =
+    band * screenScale < MIN_STRIPE_BAND_PX
+      ? [stroke(line, first)]
+      : [
+          stroke(line, first, { widen: STRIPE_RIM }),
+          stroke(line, second),
+          stroke(line, first, { dash: [band, band] }),
+        ];
+  return [...fill, ...path, ...heads.map(head)];
 };
 
 const drawElementOnCanvas = (
@@ -762,20 +768,18 @@ const drawElementOnCanvas = (
       context.lineCap = "round";
 
       const shapes = ShapeCache.generateElementShape(element, renderConfig);
-      const stripe = linearStripeOf(element, renderConfig.canvasTheme);
-      if (!stripe) {
-        shapes.forEach((shape) => rc.draw(shape));
-        break;
-      }
-      drawStripedLinear(
+      const { a, b } = context.getTransform();
+      const striped = stripedLinearShapes(
+        element,
         shapes,
-        stripe.colors.map((color) =>
-          applyDarkModeFilter(color, renderConfig.theme === THEME.DARK),
-        ),
-        stripe.period,
-        rc,
-        context,
+        renderConfig.canvasTheme,
+        renderConfig.theme === THEME.DARK,
+        Math.hypot(a, b),
       );
+      (striped ?? shapes).forEach((shape) => {
+        context.lineCap = shape.options.strokeLineDash ? "butt" : "round";
+        rc.draw(shape);
+      });
       break;
     }
     case "freedraw": {
