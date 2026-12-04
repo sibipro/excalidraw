@@ -13,6 +13,8 @@ import * as StaticScene from "../renderer/staticScene";
 import { API } from "./helpers/api";
 import { act, render, unmountComponent, waitFor } from "./test-utils";
 
+import type { Mock } from "vitest";
+
 unmountComponent();
 
 const { h } = window;
@@ -119,7 +121,7 @@ describe("repainting the canvases after focus, visibility or context changes", (
   // a GPU process crash blanks every canvas, the cached bitmaps too
   describe("when the static canvas's context is restored after a loss", () => {
     let bitmapBefore: HTMLCanvasElement;
-    let forget: ReturnType<typeof vi.fn>;
+    let forget: Mock<(...args: any[]) => any>;
     let unregister: () => void;
 
     beforeEach(() => {
@@ -164,7 +166,7 @@ describe("repainting the canvases after focus, visibility or context changes", (
   });
 
   describe("when the interactive canvas's context is restored after a loss", () => {
-    let forget: ReturnType<typeof vi.fn>;
+    let forget: Mock<(...args: any[]) => any>;
     let unregister: () => void;
 
     beforeEach(() => {
@@ -203,7 +205,7 @@ describe("a host that paints the background on its own canvas", () => {
   });
 
   describe("when the background canvas's context is restored after a loss", () => {
-    let forget: ReturnType<typeof vi.fn>;
+    let forget: Mock<(...args: any[]) => any>;
     let unregister: () => void;
 
     beforeEach(() => {
