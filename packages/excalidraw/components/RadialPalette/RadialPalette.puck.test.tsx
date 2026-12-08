@@ -39,14 +39,15 @@ const has = (modifier: string) =>
   puck().classList.contains(`RadialPalette__puck--${modifier}`);
 
 const renderEditor = async () => {
+  vi.useRealTimers();
   await render(<Excalidraw radialPalette />);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   API.setAppState({ width: 400, height: 800, offsetLeft: 0, offsetTop: 0 });
 };
 
 describe("the radial palette's puck", () => {
   beforeEach(async () => {
     localStorage.clear();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     await renderEditor();
   });
 
