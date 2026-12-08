@@ -6908,6 +6908,13 @@ ${css}
       return undefined;
     }
 
+    if (
+      this.state.activeTool.type === "hand" &&
+      hitElementMightBeLocked?.link
+    ) {
+      return hitElementMightBeLocked;
+    }
+
     const elements = this.scene.getNonDeletedElements();
     let hitElementIndex = -1;
 
@@ -6974,7 +6981,10 @@ ${css}
       pointFrom(lastPointerUpCoords.x, lastPointerUpCoords.y),
       this.editorInterface.formFactor === "phone",
     );
-    if (lastPointerDownHittingLinkIcon && lastPointerUpHittingLinkIcon) {
+    if (
+      this.state.activeTool.type === "hand" ||
+      (lastPointerDownHittingLinkIcon && lastPointerUpHittingLinkIcon)
+    ) {
       hideHyperlinkToolip();
       let url = this.hitLinkElement.link;
       if (url) {
@@ -7035,7 +7045,10 @@ ${css}
     event: React.PointerEvent<HTMLCanvasElement>,
     scenePointer: { x: number; y: number },
   ): boolean => {
-    if (this.editorInterface.isTouchScreen) {
+    if (
+      this.editorInterface.isTouchScreen ||
+      this.state.activeTool.type === "hand"
+    ) {
       const hitElement = this.getElementAtPosition(
         scenePointer.x,
         scenePointer.y,
