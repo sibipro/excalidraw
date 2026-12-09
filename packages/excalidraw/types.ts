@@ -1578,8 +1578,9 @@ export interface ExcalidrawImperativeAPI {
    * unseen; letting go repaints it once if anything changed meanwhile,
    * before returning, so the host can uncover it at once. Let go from an
    * event, a timer or a microtask: inside a React render or effect, React
-   * cannot paint until it finishes, and warns.
-   * The interactive canvas is unaffected.
+   * cannot paint until it finishes, and warns. With
+   * `window.EXCALIDRAW_THROTTLE_RENDER` on, that repaint waits for the next
+   * animation frame instead. The interactive canvas is unaffected.
    */
   holdStaticCanvas: InstanceType<typeof App>["holdStaticCanvas"];
   registerAction: (action: Action) => void;
