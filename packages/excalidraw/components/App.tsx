@@ -167,6 +167,8 @@ import {
   getInitializedImageElements,
   normalizeSVG,
   updateImageCache as _updateImageCache,
+  getCropSpace,
+  getImageSize,
   getBoundTextElement,
   getContainerCenter,
   getContainerElement,
@@ -839,6 +841,8 @@ class App extends React.Component<AppProps, AppState> {
   private elementRenderOffsets: ElementRenderOffsets = new Map();
   private renderOverridesUpdatePending = false;
   private staticCanvasHeld = false;
+  /** files painted with an image the host set, which the editor keeps */
+  private hostImageIds = new Set<FileId>();
 
   private getRenderOverrideConfig = () => ({
     elementRenderOverrides: this.elementRenderOverrides,
@@ -862,6 +866,7 @@ class App extends React.Component<AppProps, AppState> {
       mutateElement: this.mutateElement,
       updateLibrary: this.library.updateLibrary,
       addFiles: this.addFiles,
+      setImages: this.setImages,
       resetScene: this.resetScene,
       getSceneElementsIncludingDeleted: this.getSceneElementsIncludingDeleted,
       getSceneElementsMapIncludingDeleted:
@@ -4019,7 +4024,11 @@ class App extends React.Component<AppProps, AppState> {
   private clearImageShapeCache(filesMap?: BinaryFiles) {
     const files = filesMap ?? this.files;
     this.scene.getNonDeletedElements().forEach((element) => {
-      if (isInitializedImageElement(element) && files[element.fileId]) {
+      if (
+        isInitializedImageElement(element) &&
+        files[element.fileId] &&
+        !this.hostImageIds.has(element.fileId)
+      ) {
         this.imageCache.delete(element.fileId);
         ShapeCache.delete(element);
       }
@@ -5356,6 +5365,44 @@ class App extends React.Component<AppProps, AppState> {
       // the host uncovers the canvas as soon as this returns
       flushSync(() => this.forceUpdate());
     }
+  };
+
+  /**
+   * see {@link ExcalidrawImperativeAPI.setImages} for details
+   */
+  public setImages = (
+    images: readonly { id: FileId; image: HTMLImageElement | ImageBitmap }[],
+  ) => {
+    if (this.unmounted) {
+      return;
+    }
+    const swapped = new Set<FileId>();
+    for (const { id, image } of images) {
+      const cached = this.imageCache.get(id);
+      this.hostImageIds.add(id);
+      if (cached?.image === image) {
+        continue;
+      }
+      const file = this.files[id];
+      this.imageCache.set(id, {
+        image,
+        mimeType:
+          cached?.mimeType ??
+          (file && file.mimeType !== MIME_TYPES.binary
+            ? file.mimeType
+            : MIME_TYPES.png),
+      });
+      swapped.add(id);
+    }
+    if (!swapped.size) {
+      return;
+    }
+    for (const element of this.scene.getNonDeletedElements()) {
+      if (isInitializedImageElement(element) && swapped.has(element.fileId)) {
+        ShapeCache.delete(element);
+      }
+    }
+    this.scene.triggerUpdate();
   };
 
   public applyDeltas = (
@@ -10612,10 +10659,9 @@ ${css}
                 // to reduce cursor:image drift, we need to take into account
                 // the canvas image element scaling so we can accurately
                 // track the pixels on movement
-                instantDragOffset[0] *=
-                  image.naturalWidth / uncroppedSize.width;
+                instantDragOffset[0] *= crop.naturalWidth / uncroppedSize.width;
                 instantDragOffset[1] *=
-                  image.naturalHeight / uncroppedSize.height;
+                  crop.naturalHeight / uncroppedSize.height;
 
                 const [x1, y1, x2, y2, cx, cy] = getElementAbsoluteCoords(
                   croppingElement,
@@ -10662,13 +10708,13 @@ ${css}
                     crop.x -
                       offsetVector[0] * Math.sign(croppingElement.scale[0]),
                     0,
-                    image.naturalWidth - crop.width,
+                    crop.naturalWidth - crop.width,
                   ),
                   y: clamp(
                     crop.y -
                       offsetVector[1] * Math.sign(croppingElement.scale[1]),
                     0,
-                    image.naturalHeight - crop.height,
+                    crop.naturalHeight - crop.height,
                   ),
                 };
 
@@ -12425,8 +12471,9 @@ ${css}
 
   private getImageNaturalDimensions = (
     imageElement: ExcalidrawImageElement,
-    imageHTML: HTMLImageElement,
+    image: HTMLImageElement | ImageBitmap,
   ) => {
+    const natural = getImageSize(image);
     const minHeight = Math.max(this.state.height - 120, 160);
     // max 65% of canvas height, clamped to <300px, vh - 120px>
     const maxHeight = Math.min(
@@ -12434,8 +12481,8 @@ ${css}
       Math.floor(this.state.height * 0.5) / this.state.zoom.value,
     );
 
-    const height = Math.min(imageHTML.naturalHeight, maxHeight);
-    const width = height * (imageHTML.naturalWidth / imageHTML.naturalHeight);
+    const height = Math.min(natural.height, maxHeight);
+    const width = height * (natural.width / natural.height);
 
     // add current imageElement width/height to account for previous centering
     // of the placeholder image
@@ -13196,8 +13243,8 @@ ${css}
             croppingElement,
             this.scene.getNonDeletedElementsMap(),
             transformHandleType,
-            image.naturalWidth,
-            image.naturalHeight,
+            getCropSpace(croppingElement, image).width,
+            getCropSpace(croppingElement, image).height,
             x + snapOffset.x,
             y + snapOffset.y,
             event.shiftKey
