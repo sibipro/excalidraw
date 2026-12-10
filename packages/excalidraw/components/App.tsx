@@ -4024,12 +4024,11 @@ class App extends React.Component<AppProps, AppState> {
   private clearImageShapeCache(filesMap?: BinaryFiles) {
     const files = filesMap ?? this.files;
     this.scene.getNonDeletedElements().forEach((element) => {
-      if (
-        isInitializedImageElement(element) &&
-        files[element.fileId] &&
-        !this.hostImageIds.has(element.fileId)
-      ) {
-        this.imageCache.delete(element.fileId);
+      if (isInitializedImageElement(element) && files[element.fileId]) {
+        // an image the host set outlives the file's bytes arriving again
+        if (!this.hostImageIds.has(element.fileId)) {
+          this.imageCache.delete(element.fileId);
+        }
         ShapeCache.delete(element);
       }
     });

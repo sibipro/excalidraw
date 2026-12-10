@@ -212,6 +212,27 @@ describe("setImages", () => {
     expect(loads).toEqual([]);
   });
 
+  it("keeps every host image when all their files arrive or are replaced", async () => {
+    const ids = Array.from({ length: 8 }, (_, i) => `tile-${i}`);
+    await setup(ids, []);
+    const tiers = await Promise.all(ids.map(() => bitmap(200, 100)));
+    setImages(ids.map((id, i) => ({ id, image: tiers[i] })));
+
+    await act(async () => {
+      h.app.api.addFiles(ids.map(file));
+      h.app.syncActionResult({
+        files: Object.fromEntries(ids.map((id) => [id, file(id)])),
+        replaceFiles: true,
+        captureUpdate: "NEVER",
+      });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+
+    ids.forEach((id, i) => expect(cached(id)).toBe(tiers[i]));
+    expect(loads).toEqual([]);
+    expect(Object.keys(h.app.files).sort()).toEqual([...ids].sort());
+  });
+
   it("paints a file the editor has no bytes for", async () => {
     await setup(["stork"], []);
     renderStaticScene.mockClear();

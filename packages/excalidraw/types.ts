@@ -1595,9 +1595,11 @@ export interface ExcalidrawImperativeAPI {
    * tier of it as the zoom changes, leaving `files` (the original bytes, which
    * the file id addresses) alone. Decode first, e.g. with `createImageBitmap`:
    * the swap is synchronous, so the old image stays painted until this call,
-   * a later call for the same file wins, and the editor's own load of a file
-   * never overwrites an image set here. All of a call's swaps land in one
-   * static repaint, deferred while the static canvas is held.
+   * and a later call for the same file wins. An image set here stays until
+   * the next call for its file: the editor never decodes the file over it,
+   * not when its load lands later, nor when `addFiles` or a scene load
+   * brings the file's bytes again. All of a call's swaps land in one static
+   * repaint, deferred while the static canvas is held.
    *
    * The caller owns each image: the editor never closes an `ImageBitmap`,
    * and drops its reference when a later call replaces it. Close a bitmap
