@@ -114,8 +114,10 @@ export const updateImageCache = async ({
 
             const image = await imagePromise.catch(() => null);
 
-            // a replacement swapped in meanwhile is newer than this load
-            if (imageCache.get(fileId) !== data) {
+            // an image a host set meanwhile is newer than this load, while
+            // one cleared meanwhile still wants it
+            const current = imageCache.get(fileId);
+            if (current && current !== data) {
               return;
             }
             if (!image) {

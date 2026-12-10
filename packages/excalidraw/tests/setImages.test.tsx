@@ -171,7 +171,10 @@ describe("setImages", () => {
     await setup(["heron"]);
     await waitFor(() => expect(loads).toContain(url("original-heron")));
 
-    expect(cached("heron")).toBeInstanceOf(Promise);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(loaded("heron")).toBe(false);
 
     await act(async () => {
       gates.get(url("original-heron"))!();
