@@ -320,4 +320,24 @@ describe("exportToCanvas with an image cache", () => {
     expect([...imageCache.keys()]).toEqual(["heron"]);
     drawImage.mockRestore();
   });
+
+  it("decodes a file whose given entry is still loading", async () => {
+    const imageCache: ImageCache = new Map([
+      [
+        "heron" as FileId,
+        {
+          image: new Promise<HTMLImageElement>(() => {}),
+          mimeType: "image/png",
+        },
+      ],
+    ]);
+
+    await exportToCanvas({
+      elements: [imageElement("heron")],
+      files: { heron: file("heron") },
+      imageCache,
+    });
+
+    expect(loads).toEqual([url("original-heron")]);
+  });
 });

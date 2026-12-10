@@ -5387,10 +5387,9 @@ class App extends React.Component<AppProps, AppState> {
       this.imageCache.set(id, {
         image,
         mimeType:
-          cached?.mimeType ??
-          (file && file.mimeType !== MIME_TYPES.binary
+          file && file.mimeType !== MIME_TYPES.binary
             ? file.mimeType
-            : MIME_TYPES.png),
+            : cached?.mimeType ?? MIME_TYPES.png,
       });
       swapped.add(id);
     }
@@ -13237,14 +13236,15 @@ ${css}
           transformHandleType,
         );
 
+        const cropSpace = getCropSpace(croppingElement, image);
         this.scene.mutateElement(
           croppingElement,
           cropElement(
             croppingElement,
             this.scene.getNonDeletedElementsMap(),
             transformHandleType,
-            getCropSpace(croppingElement, image).width,
-            getCropSpace(croppingElement, image).height,
+            cropSpace.width,
+            cropSpace.height,
             x + snapOffset.x,
             y + snapOffset.y,
             event.shiftKey

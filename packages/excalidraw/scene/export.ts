@@ -275,7 +275,11 @@ export const exportToCanvas = async (
     imageCache: new Map(),
     fileIds: getInitializedImageElements(elementsForRender)
       .map((element) => element.fileId)
-      .filter((fileId) => !givenImageCache?.has(fileId)),
+      .filter(
+        (fileId) =>
+          !givenImageCache?.has(fileId) ||
+          givenImageCache.get(fileId)?.image instanceof Promise,
+      ),
     files,
   });
   const imageCache =
