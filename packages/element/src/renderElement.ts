@@ -86,6 +86,7 @@ import {
   type StickyNoteChrome,
   type StickyNotePathCommand,
 } from "./stickyNote";
+import { getCropInImage, getImageSize } from "./image";
 
 import type {
   ExcalidrawButtonElement,
@@ -787,13 +788,8 @@ const drawElementOnCanvas = (
           }
 
           const { x, y, width, height } = element.crop
-            ? element.crop
-            : {
-                x: 0,
-                y: 0,
-                width: img.naturalWidth,
-                height: img.naturalHeight,
-              };
+            ? getCropInImage(element.crop, img)
+            : { x: 0, y: 0, ...getImageSize(img) };
 
           const shouldInvertImage =
             renderConfig.theme === THEME.DARK &&
