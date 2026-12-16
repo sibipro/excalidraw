@@ -27,6 +27,7 @@ import { tick } from "./haptics";
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import type { RadialTraceGroup, ClientPoint } from "../radialPaletteController";
+import type { HostInsets } from "../hostChrome";
 import type { FanTarget, FanCorner } from "../cornerFan";
 
 const DETENT_DEGREES = 15;
@@ -95,9 +96,16 @@ type Props = Readonly<{
   button: React.RefObject<HTMLButtonElement | null>;
   onUndock: (at: ClientPoint) => void;
   hosts?: readonly RadialDockHost[];
+  insets?: Partial<HostInsets>;
 }>;
 
-export const PaletteDock = ({ dock, button, onUndock, hosts = [] }: Props) => {
+export const PaletteDock = ({
+  dock,
+  button,
+  onUndock,
+  hosts = [],
+  insets = {},
+}: Props) => {
   const app = useApp();
   const win = app.ownerWindow;
   const state = useUIAppState();
@@ -397,6 +405,10 @@ export const PaletteDock = ({ dock, button, onUndock, hosts = [] }: Props) => {
       data-testid="palette-dock"
       style={
         {
+          "--dock-top": `${insets.top ?? 0}px`,
+          "--dock-bottom": `${insets.bottom ?? 0}px`,
+          "--dock-left": `${insets.left ?? 0}px`,
+          "--dock-right": `${insets.right ?? 0}px`,
           "--dock-pull": `${pull}px`,
           "--dock-turn": `${-(turn + drift) * DETENT_DEGREES}deg`,
           "--dock-at": `${dock.at}px`,

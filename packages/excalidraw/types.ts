@@ -59,6 +59,7 @@ import type { ClipboardData } from "./clipboard";
 import type App from "./components/App";
 import type Library from "./data/library";
 import type { ContextMenuItems } from "./components/ContextMenu";
+import type { HostInsets } from "./components/RadialPalette/hostChrome";
 import type { RadialDockHost } from "./components/RadialPalette/dock/PaletteDock";
 import type { RadialPaletteAPI } from "./components/RadialPalette/radialPaletteController";
 import type { SnapLine } from "./snapping";
@@ -999,7 +1000,13 @@ export interface ExcalidrawProps {
   radialPalette?:
     | boolean
     | {
-        dock?: boolean | { hosts?: readonly RadialDockHost[] };
+        dock?:
+          | boolean
+          | {
+              hosts?: readonly RadialDockHost[];
+              /** Space reserved at each editor edge in CSS pixels, including any safe area. */
+              insets?: Partial<HostInsets>;
+            };
         pens?: readonly RadialHostPen[];
         slots?: () => readonly RadialHostSlot[];
       };

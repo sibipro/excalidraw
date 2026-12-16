@@ -333,6 +333,7 @@
       width: 1rem;
       height: 1rem;
       border: 0 solid var(--control-accent);
+      filter: drop-shadow(0 0 1px var(--control-ink));
       border-right-width: 0.25rem;
       border-bottom-width: 0.25rem;
       border-radius: 0.375rem;
@@ -457,6 +458,16 @@
     dominant-baseline: middle;
   }
 
+  .RadialPalette__sample-outline {
+    stroke: var(--control-ink);
+    stroke-opacity: 0.65;
+  }
+
+  .RadialPalette__segment--active .RadialPalette__sample-outline {
+    stroke: var(--control-on-selected);
+  }
+
+  .RadialPalette__sample-outline,
   .RadialPalette__sample {
     fill: none;
     stroke-linecap: round;
@@ -468,8 +479,9 @@
   }
 
   .RadialPalette__swatch {
-    stroke: var(--control-rule);
-    stroke-width: var(--control-rule-width);
+    stroke: var(--control-ink);
+    stroke-opacity: 0.55;
+    stroke-width: 1px;
 
     &--empty {
       stroke-dasharray: 3 2;

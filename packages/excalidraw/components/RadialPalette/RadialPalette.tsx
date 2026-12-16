@@ -56,6 +56,7 @@ import { PaletteDock, type RadialDockHost } from "./dock/PaletteDock";
 import { dockFrom, dockKey, dockNear, loadDock, saveDock } from "./dock/corner";
 import { CHIP_RADIUS, chipSpot, isEquipped } from "./equipped";
 import {
+  type HostInsets,
   measureHostInsets,
   safeAreaInsets,
   takesNoTaps as reachesCanvas,
@@ -340,6 +341,7 @@ export const RadialPalette = React.memo(
     const { radialPalette } = useAppProps();
     const dock = typeof radialPalette === "object" && radialPalette.dock;
     const hosts = typeof dock === "object" ? dock.hosts : undefined;
+    const reserved = typeof dock === "object" ? dock.insets : undefined;
     const [placement, setPlacement] = useState(() => loadDock(app.ownerWindow));
     const edgeDock = dock && dockFrom(placement, { width, height });
     const docked = !!edgeDock;
@@ -535,6 +537,7 @@ export const RadialPalette = React.memo(
             dock={edgeDock}
             button={puckRef}
             hosts={hosts}
+            insets={reserved}
             onUndock={(at) => {
               keep({ ...fractionAt(at.x, at.y), collapsed: false });
               keepDock(null);
@@ -613,6 +616,7 @@ export const RadialPalette = React.memo(
         {session && (
           <Ring
             session={session}
+            reserved={reserved}
             puck={puckRef}
             hosts={docked ? undefined : hosts}
             resetTool={isEquipped(tool, resting) ? resting : null}
@@ -631,6 +635,7 @@ RadialPalette.displayName = "RadialPalette";
 
 const Ring = ({
   session,
+  reserved,
   puck,
   controller,
   actionManager,
@@ -639,6 +644,7 @@ const Ring = ({
   resetTool,
 }: {
   session: RadialSession;
+  reserved?: Partial<HostInsets>;
   /** the puck, which the ring may cover where it is clamped in from an edge */
   puck: React.RefObject<HTMLButtonElement | null>;
   hosts?: readonly RadialDockHost[];
@@ -658,7 +664,7 @@ const Ring = ({
   const { container } = useExcalidrawContainer();
   /** the bands the host's controls take along the editor's top and bottom,
    * measured as the ring opens, before it is drawn over them */
-  const insets = useMemo(
+  const measured = useMemo(
     () =>
       measureHostInsets(
         { left: offsetLeft, top: offsetTop, width, height },
@@ -667,6 +673,12 @@ const Ring = ({
       ),
     [app, container, offsetLeft, offsetTop, width, height],
   );
+  const insets = {
+    top: Math.max(measured.top, reserved?.top ?? 0),
+    bottom: Math.max(measured.bottom, reserved?.bottom ?? 0),
+    left: Math.max(measured.left ?? 0, reserved?.left ?? 0),
+    right: Math.max(measured.right ?? 0, reserved?.right ?? 0),
+  };
   const [ringScale, setRingScale] = useState(() =>
     loadRingScale(app.ownerWindow),
   );
@@ -1494,6 +1506,7 @@ const Ring = ({
           role="button"
           tabIndex={0}
           aria-label={t("radialPalette.scale")}
+          title={t("radialPalette.scale")}
           data-testid="radial-palette-scale"
           style={{
             left: handle.x - place.x + size / 2,
@@ -1617,6 +1630,10 @@ const Ring = ({
                 placeIcon(EraserIcon, icon.x, icon.y),
               );
             }
+            const width = sampleWidth(
+              preset.state.currentItemFreedrawStrokeWidth,
+            );
+            const transform = `translate(${sample.x} ${sample.y})`;
             return button(
               preset.id,
               t(`radialPalette.pen_${preset.id}` as const),
@@ -1626,16 +1643,21 @@ const Ring = ({
               activePreset?.id === preset.id,
               sectorPath(MIDDLE_BAND, sector),
               <>
-                <path
-                  d={SAMPLE_STROKE}
-                  transform={`translate(${sample.x} ${sample.y})`}
-                  className="RadialPalette__sample"
-                  stroke={appState.currentItemStrokeColor}
-                  strokeWidth={sampleWidth(
-                    preset.state.currentItemFreedrawStrokeWidth,
-                  )}
-                  opacity={preset.state.currentItemOpacity / 100}
-                />
+                <g opacity={preset.state.currentItemOpacity / 100}>
+                  <path
+                    d={SAMPLE_STROKE}
+                    transform={transform}
+                    className="RadialPalette__sample-outline"
+                    strokeWidth={width + 1.8}
+                  />
+                  <path
+                    d={SAMPLE_STROKE}
+                    transform={transform}
+                    className="RadialPalette__sample"
+                    stroke={appState.currentItemStrokeColor}
+                    strokeWidth={width}
+                  />
+                </g>
                 {placeIcon(PEN_PRESET_ICONS[preset.id], label.x, label.y)}
               </>,
             );
@@ -1735,7 +1757,10 @@ const Ring = ({
               cy={13}
               r={Math.min(6, Math.max(2, sampleWidth(penSize) / 2 + 1))}
               fill={appState.currentItemStrokeColor}
-              opacity={appState.currentItemOpacity / 100}
+              fillOpacity={appState.currentItemOpacity / 100}
+              stroke="var(--control-ink)"
+              strokeWidth={1}
+              paintOrder="stroke fill"
             />
           </g>
         </svg>

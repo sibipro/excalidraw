@@ -133,6 +133,7 @@ const Playground = () => {
           ? {
               dock: params.has("host")
                 ? {
+                    insets: params.has("header") ? { top: 72 } : undefined,
                     hosts: [
                       {
                         id: "demo",

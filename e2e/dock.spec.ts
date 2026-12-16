@@ -148,3 +148,105 @@ test("folding and rotating keeps the open palette usable and the tool selected",
   await expect(ring).toBeHidden();
   await expect(puck).toHaveAttribute("data-tool", "rectangle");
 });
+
+test("restored top and side dials clear the host header on both displays", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    !testInfo.project.name.endsWith("-phone"),
+    "resize one touch device",
+  );
+  await page.goto("/?dock=1&host&header&switcher=0");
+  const dock = page.getByTestId("palette-dock");
+  const dial = dock.getByRole("button", { name: /^Tools:/ });
+  const host = dock.getByRole("button", { name: "Demo action" });
+  const ring = page.getByTestId("radial-palette");
+  for (const edge of ["top", "left", "right"]) {
+    await page.evaluate(
+      (side) =>
+        localStorage.setItem(
+          "excalidraw-radial-dock",
+          `${side}:start:${side === "top" ? 195 : 6}`,
+        ),
+      edge,
+    );
+    await page.reload();
+    await page.addStyleTag({
+      content:
+        'body::before { content: ""; position: fixed; inset: 0 0 auto; height: 64px; z-index: 99999; background: navy; }',
+    });
+    await expect(dock).toHaveAttribute("data-edge", edge);
+    for (const [width, height] of [
+      [390, 844],
+      [669, 951],
+      [678, 466],
+    ]) {
+      await page.setViewportSize({ width, height });
+      for (const action of [dial, host]) {
+        await expect
+          .poll(async () =>
+            action.evaluate((button) => {
+              const box = button.getBoundingClientRect();
+              return (
+                box.top >= 72 &&
+                box.right <= innerWidth &&
+                button.contains(
+                  document.elementFromPoint(
+                    box.left + box.width / 2,
+                    box.top + box.height / 2,
+                  ),
+                )
+              );
+            }),
+          )
+          .toBe(true);
+      }
+      await dial.tap();
+      await expect(ring).toBeVisible();
+      expect((await ring.boundingBox())!.y).toBeGreaterThanOrEqual(72);
+      await page.keyboard.press("Escape");
+      await expect(ring).toBeHidden();
+    }
+  }
+});
+
+test("ink previews stay outlined on matching paper without changing the ink", async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.endsWith("-phone"), "compare phone themes");
+  for (const [theme, ink] of [
+    ["architect-parchment", "#ffffff"],
+    ["blueprint", "#000000"],
+  ]) {
+    await page.goto(`/?theme=${theme}&switcher=0`);
+    const puck = page.getByTestId("radial-palette-puck");
+    await expect(puck).toBeVisible();
+    await page.evaluate((currentItemStrokeColor) => {
+      const api = (
+        window as Window & {
+          excalidrawAPI: {
+            updateScene(scene: {
+              appState: { currentItemStrokeColor: string };
+            }): void;
+          };
+        }
+      ).excalidrawAPI;
+      api.updateScene({ appState: { currentItemStrokeColor } });
+    }, ink);
+    await puck.tap();
+    const ring = page.getByTestId("radial-palette");
+    await expect(
+      ring.locator(".RadialPalette__sample").first(),
+    ).toHaveAttribute("stroke", ink);
+    expect(
+      await ring
+        .locator(".RadialPalette__sample-outline")
+        .first()
+        .evaluate((outline) => getComputedStyle(outline).stroke),
+    ).not.toBe("none");
+    await page.screenshot({
+      scale: "css",
+      path: testInfo.outputPath(`ink-${theme}.png`),
+    });
+  }
+});

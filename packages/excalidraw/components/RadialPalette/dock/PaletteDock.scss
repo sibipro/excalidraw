@@ -1,4 +1,8 @@
 .excalidraw .palette-dock {
+  --dock-clear-top: max(var(--sat, 0px), var(--dock-top, 0px));
+  --dock-clear-bottom: max(var(--sab, 0px), var(--dock-bottom, 0px));
+  --dock-clear-left: max(var(--sal, 0px), var(--dock-left, 0px));
+  --dock-clear-right: max(var(--sar, 0px), var(--dock-right, 0px));
   --mx: 1;
   --my: 1;
   position: absolute;
@@ -19,37 +23,37 @@
 }
 
 .excalidraw .palette-dock[data-edge="left"] {
-  left: var(--sal, 0px);
+  left: var(--dock-clear-left);
 }
 
 .excalidraw .palette-dock[data-edge="right"] {
-  right: var(--sar, 0px);
+  right: var(--dock-clear-right);
 }
 
 .excalidraw .palette-dock[data-edge="top"] {
-  top: var(--sat, 0px);
+  top: var(--dock-clear-top);
 }
 
 .excalidraw .palette-dock[data-edge="left"],
 .excalidraw .palette-dock[data-edge="right"] {
   top: clamp(
-    var(--sat, 0px),
+    var(--dock-clear-top),
     var(--dock-at, 0px),
-    calc(100% - 84px - var(--sab, 0px))
+    calc(100% - 84px - var(--dock-clear-bottom))
   );
 }
 
 .excalidraw .palette-dock[data-edge="top"],
 .excalidraw .palette-dock[data-edge="bottom"] {
   left: clamp(
-    var(--sal, 0px),
+    var(--dock-clear-left),
     var(--dock-at, 0px),
-    calc(100% - 84px - var(--sar, 0px))
+    calc(100% - 84px - var(--dock-clear-right))
   );
 }
 
 .excalidraw .palette-dock[data-edge="bottom"] {
-  bottom: var(--sab, 0px);
+  bottom: var(--dock-clear-bottom);
 }
 
 .excalidraw .palette-dock[data-side="right"] {
