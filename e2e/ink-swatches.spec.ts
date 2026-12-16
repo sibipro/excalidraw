@@ -219,6 +219,10 @@ test("one palette keeps the pen and the same host action across a fold, dock and
   const openHost = async () => {
     await expect(ring).toBeVisible();
     await expect(host).toHaveCount(1);
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.getByTestId("radial-palette-equipped")).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(host).toBeFocused();
     const called = page.waitForEvent("console", {
       predicate: (event) => event.text() === "host picked",
     });

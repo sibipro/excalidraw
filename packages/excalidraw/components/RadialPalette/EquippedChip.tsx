@@ -42,6 +42,7 @@ export const PaletteAction = (
       }
       data-testid={host ? undefined : "radial-palette-equipped"}
       data-host={host?.id}
+      tabIndex={0}
       aria-label={label}
       aria-pressed={host?.on}
       title={label}
