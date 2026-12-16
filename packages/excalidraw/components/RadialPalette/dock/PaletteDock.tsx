@@ -12,7 +12,7 @@ import { FAN_DOCK_RADIUS as DOCK_RADIUS } from "../cornerFan";
 import { type Dock, nearestCorner } from "./corner";
 
 import "./PaletteDock.scss";
-import { DIAL_TOOLS, hostPath, hostSpot, spin, startOf, stopAt } from "./dial";
+import { DIAL_TOOLS, spin, startOf, stopAt } from "./dial";
 import { FAN, FAN_BOX, fanCells, fanPath } from "./fan";
 import { DETENT_PX } from "./flick";
 import {
@@ -43,8 +43,6 @@ export type RadialDockHost = Readonly<{
   act: () => void;
   leave?: () => void;
 }>;
-
-const HOSTS_BOX = 150;
 
 const TOOLS = DIAL_TOOLS.length;
 
@@ -454,7 +452,7 @@ export const PaletteDock = ({
     <div
       className={clsx("palette-dock", {
         pulling: pull,
-        "single-host": hosts.length === 1,
+        "extra-hosts": hosts.length > 2,
         glowing,
         "on-host": lit,
         tracing,
@@ -570,50 +568,24 @@ export const PaletteDock = ({
         )}
         {hosts.length > 0 && (
           <div className="palette-dock__hosts" data-testid="palette-dock-hosts">
-            {hosts.length > 1 && (
-              <svg
-                className="palette-dock__arc"
-                viewBox={`0 0 ${HOSTS_BOX} ${HOSTS_BOX}`}
-                aria-hidden="true"
+            {hosts.map((host) => (
+              <button
+                key={host.id}
+                type="button"
+                className={clsx("palette-dock__host", {
+                  on: host.on,
+                  lit: lit === host,
+                })}
+                data-host={host.id}
+                aria-label={host.label}
+                aria-pressed={host.on}
+                title={host.label}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={host.act}
               >
-                {hosts.map((host, i) => (
-                  <path
-                    key={host.id}
-                    className={clsx({ on: host.on, lit: lit === host })}
-                    d={hostPath(i, hosts.length, HOSTS_BOX)}
-                  />
-                ))}
-              </svg>
-            )}
-            {hosts.map((host, i) => {
-              const spot = hostSpot(i, hosts.length);
-              return (
-                <button
-                  key={host.id}
-                  type="button"
-                  className={clsx("palette-dock__host", {
-                    on: host.on,
-                    lit: lit === host,
-                  })}
-                  data-host={host.id}
-                  aria-label={host.label}
-                  aria-pressed={host.on}
-                  title={host.label}
-                  style={
-                    hosts.length === 1
-                      ? undefined
-                      : ({
-                          "--hx": `${spot.x}px`,
-                          "--hy": `${spot.y}px`,
-                        } as CSSProperties)
-                  }
-                  onPointerDown={(event) => event.stopPropagation()}
-                  onClick={host.act}
-                >
-                  {host.glyph}
-                </button>
-              );
-            })}
+                {host.glyph}
+              </button>
+            ))}
           </div>
         )}
         <button

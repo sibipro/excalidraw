@@ -251,92 +251,100 @@ test("ink previews stay outlined on matching paper without changing the ink", as
   }
 });
 
-test("the thumb and a single host have separate targets clear of every edge", async ({
-  page,
-}, testInfo) => {
-  test.skip(!testInfo.project.name.endsWith("-phone"), "touch layout");
-  await page.goto("/?dock=1&host&header&switcher=0&theme=architect-parchment");
-  const dock = page.getByTestId("palette-dock");
-  const dial = dock.getByRole("button", { name: /^Tools:/ });
-  const action = dock.getByRole("button", { name: "Demo action" });
-  for (const edge of ["top", "right", "bottom", "left"]) {
-    await page.evaluate(
-      (edge) =>
-        localStorage.setItem("excalidraw-radial-dock", `${edge}:start:0`),
-      edge,
+for (const hostCount of [1, 2, 4]) {
+  test(`${hostCount} host buttons stay clear of the grip and the viewport edges`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(!testInfo.project.name.endsWith("-phone"), "touch layout");
+    await page.goto(
+      `/?dock=1${"&host".repeat(
+        hostCount,
+      )}&header&switcher=0&theme=architect-parchment`,
     );
-    await page.reload();
-    await page.addStyleTag({
-      content:
-        ":root{--sal:30px!important;--sar:30px!important;--sat:44px!important;--sab:34px!important}",
+    const dock = page.getByTestId("palette-dock");
+    const dial = dock.getByRole("button", { name: /^Tools:/ });
+    const action = dock.getByRole("button", {
+      name: "Demo action",
+      exact: true,
     });
-    await expect(dock).toHaveAttribute("data-edge", edge);
-    for (const [width, height] of [
-      [390, 844],
-      [678, 466],
-      [568, 320],
-    ]) {
-      await page.setViewportSize({ width, height });
-      await expect
-        .poll(async () => page.evaluate(() => innerWidth))
-        .toBe(width);
-      await expect
-        .poll(async () =>
-          dock.evaluate((root) => {
-            const controls = Array.from(root.querySelectorAll("button"));
-            const safe = controls.every((el) => {
-              const box = el.getBoundingClientRect();
+    for (const edge of ["top", "right", "bottom", "left"]) {
+      await page.evaluate(
+        (key) => localStorage.setItem("excalidraw-radial-dock", key),
+        `${edge}:${hostCount > 2 ? "end" : "start"}:0`,
+      );
+      await page.reload();
+      await page.addStyleTag({
+        content:
+          ":root{--sal:30px!important;--sar:30px!important;--sat:44px!important;--sab:34px!important}",
+      });
+      await expect(dock).toHaveAttribute("data-edge", edge);
+      for (const [width, height] of [
+        [390, 844],
+        [678, 466],
+        [568, 320],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await expect
+          .poll(async () => page.evaluate(() => innerWidth))
+          .toBe(width);
+        await expect
+          .poll(async () =>
+            dock.evaluate((root, count) => {
+              const controls = Array.from(root.querySelectorAll("button"));
+              const safe = controls.every((el) => {
+                const box = el.getBoundingClientRect();
+                return (
+                  box.top >= 72 &&
+                  box.left >= 30 &&
+                  box.right <= innerWidth - 30 &&
+                  box.bottom <= innerHeight - 34 &&
+                  box.width >= 44 &&
+                  box.height >= 44 &&
+                  el.contains(
+                    document.elementFromPoint(
+                      box.x + box.width / 2,
+                      box.y + box.height / 2,
+                    ),
+                  )
+                );
+              });
+              const boxes = controls.map((el) => el.getBoundingClientRect());
               return (
-                box.top >= 72 &&
-                box.left >= 30 &&
-                box.right <= innerWidth - 30 &&
-                box.bottom <= innerHeight - 34 &&
-                box.width >= 44 &&
-                box.height >= 44 &&
-                el.contains(
-                  document.elementFromPoint(
-                    box.x + box.width / 2,
-                    box.y + box.height / 2,
-                  ),
+                boxes.length === count + 3 &&
+                safe &&
+                boxes.every((a, i) =>
+                  boxes
+                    .slice(i + 1)
+                    .every(
+                      (b) =>
+                        Math.max(
+                          b.left - a.right,
+                          a.left - b.right,
+                          b.top - a.bottom,
+                          a.top - b.bottom,
+                        ) >= 4,
+                    ),
                 )
               );
-            });
-            const boxes = controls.map((el) => el.getBoundingClientRect());
-            return (
-              boxes.length === 4 &&
-              safe &&
-              boxes.every((a, i) =>
-                boxes
-                  .slice(i + 1)
-                  .every(
-                    (b) =>
-                      Math.max(
-                        b.left - a.right,
-                        a.left - b.right,
-                        b.top - a.bottom,
-                        a.top - b.bottom,
-                      ) >= 4,
-                  ),
-              )
-            );
-          }),
-        )
-        .toBe(true);
-      await page.screenshot({
-        scale: "css",
-        path: testInfo.outputPath(`thumb-${edge}-${width}.png`),
+            }, hostCount),
+          )
+          .toBe(true);
+        await page.screenshot({
+          scale: "css",
+          path: testInfo.outputPath(`thumb-${edge}-${width}.png`),
+        });
+      }
+      await dial.focus();
+      await page.keyboard.press("Tab");
+      await expect(action).toBeFocused();
+      const picked = page.waitForEvent("console", {
+        predicate: (msg) => msg.text() === "host picked",
       });
+      await page.keyboard.press("Enter");
+      await picked;
     }
-    await dial.focus();
-    await page.keyboard.press("Tab");
-    await expect(action).toBeFocused();
-    const picked = page.waitForEvent("console", {
-      predicate: (msg) => msg.text() === "host picked",
-    });
-    await page.keyboard.press("Enter");
-    await picked;
-  }
-});
+  });
+}
 
 test("only the grip undocks, even when a trace zigzags across the thumb", async ({
   page,
