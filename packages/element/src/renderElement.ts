@@ -618,13 +618,15 @@ const drawButtonIcon = (
   context.restore();
 };
 
-/** A text links when it, or the shape it labels, carries a link. */
+/** A label links when the shape it labels does, since that link is the one a click opens. */
 const isLinkedText = (
   element: NonDeletedExcalidrawElement,
   elementsMap: ElementsMap,
 ) =>
   isTextElement(element) &&
-  !!(element.link || getContainerElement(element, elementsMap)?.link);
+  !!(element.containerId
+    ? getContainerElement(element, elementsMap)?.link
+    : element.link);
 
 /** A text's underline: its ink, thinner and fainter than the letters. */
 const LINK_UNDERLINE = { offset: 0.14, thickness: 1 / 16, alpha: 0.6 };

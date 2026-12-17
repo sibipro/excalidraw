@@ -1048,7 +1048,7 @@ class App extends React.Component<AppProps, AppState> {
   }
 
   /**
-   * Whether element links render their link icon and are clickable.
+   * Whether element links are clickable.
    * True when fully interactive, or when `interaction: { enabled: { links:
    * true } }`
    * (in which case clicking anywhere on a linked element opens the link,
