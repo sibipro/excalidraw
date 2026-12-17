@@ -97,8 +97,8 @@ const truncate = (
 
 /**
  * Strokes frame outlines and draws frame names in screen space at the
- * current zoom, as the editor shows them: line width, corner radius and name
- * size stay constant in screen pixels, colors come from the theme, and names
+ * current zoom, as the editor shows them: corner radii scale with the frames,
+ * while outline width and name size stay constant in screen pixels. Names
  * crowd and hide by the same rules as the editor's DOM labels.
  *
  * For hosts that draw frames on their own layer. The context's transform is
@@ -143,8 +143,9 @@ export const renderFrameOverlay = (
   if (frameRendering.outline) {
     context.lineWidth = style.width;
     const roundRect = context.roundRect?.bind(context);
+    const radius = roundRect ? style.radius * zoom.value : 0;
     const trace = roundRect
-      ? (f: Box) => roundRect(f.x, f.y, f.width, f.height, style.radius)
+      ? (f: Box) => roundRect(f.x, f.y, f.width, f.height, radius)
       : (f: Box) => context.rect(f.x, f.y, f.width, f.height);
     for (const f of visible) {
       context.save();
@@ -156,6 +157,7 @@ export const renderFrameOverlay = (
         f.height,
         style.corner,
         style.width,
+        radius,
       );
       context.strokeStyle = isMagicFrameElement(f.frame)
         ? style.magicColor

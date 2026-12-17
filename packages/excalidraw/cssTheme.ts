@@ -49,7 +49,7 @@ export type CanvasTheme = Readonly<{
   frameColor?: string;
   /** frame outline width in screen pixels */
   frameWidth?: number;
-  /** frame corner radius in screen pixels */
+  /** frame corner radius in scene units */
   frameRadius?: number;
   /** each corner tick of a frame's outline in screen pixels; one past half
    * the frame draws the whole outline */

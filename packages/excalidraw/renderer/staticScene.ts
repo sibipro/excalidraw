@@ -223,8 +223,7 @@ export const frameClip = (
       0,
       frame.width,
       frame.height,
-      (renderConfig.canvasTheme?.frameRadius ?? FRAME_STYLE.radius) /
-        appState.zoom.value,
+      renderConfig.canvasTheme?.frameRadius ?? FRAME_STYLE.radius,
     );
   } else {
     context.rect(0, 0, frame.width, frame.height);

@@ -1921,6 +1921,8 @@ const drawElement = (
                 : FRAME_STYLE.magicStrokeColorDarkTheme;
           }
 
+          const radius =
+            renderConfig.canvasTheme?.frameRadius ?? FRAME_STYLE.radius;
           clipToFrameCorners(
             context,
             0,
@@ -1930,18 +1932,11 @@ const drawElement = (
             (renderConfig.canvasTheme?.frameCorner ??
               FRAME_STYLE.cornerLength) / appState.zoom.value,
             context.lineWidth,
+            context.roundRect ? radius : 0,
           );
-          const radius =
-            renderConfig.canvasTheme?.frameRadius ?? FRAME_STYLE.radius;
           if (radius && context.roundRect) {
             context.beginPath();
-            context.roundRect(
-              0,
-              0,
-              element.width,
-              element.height,
-              radius / appState.zoom.value,
-            );
+            context.roundRect(0, 0, element.width, element.height, radius);
             context.stroke();
             context.closePath();
           } else {
