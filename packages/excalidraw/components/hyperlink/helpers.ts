@@ -3,6 +3,7 @@ import { pointDistance, pointFrom, pointRotateRads } from "@excalidraw/math";
 import {
   getElementAbsoluteCoords,
   hitElementBoundingBox,
+  isBoundToContainer,
 } from "@excalidraw/element";
 
 import type { GlobalPoint, Radians } from "@excalidraw/math";
@@ -49,6 +50,8 @@ export const linkHitDistance = (
 ) => {
   if (
     !element.link ||
+    // a label opens its shape's link, never one of its own
+    isBoundToContainer(element) ||
     appState.selectedElementIds[element.id] ||
     !appState.viewModeEnabled ||
     !hitElementBoundingBox(point, element, elementsMap)
