@@ -463,6 +463,35 @@
     dominant-baseline: middle;
   }
 
+  // a tool's key, a quiet hint for a mouse or trackpad pointing at it; a
+  // touch screen never hovers, so it never shows there
+  .RadialPalette__shortcut {
+    display: none;
+    fill: var(--control-text);
+    font-size: var(--control-label-size);
+    text-anchor: middle;
+    dominant-baseline: middle;
+    opacity: 0;
+    transition: opacity var(--control-motion-duration)
+      var(--control-motion-easing);
+
+    @media (hover: hover) and (pointer: fine) {
+      display: inline;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  .RadialPalette__segment:hover .RadialPalette__shortcut {
+    opacity: 0.55;
+  }
+
+  .RadialPalette__segment--active .RadialPalette__shortcut {
+    fill: var(--control-on-selected);
+  }
+
   .RadialPalette__sample-outline {
     stroke: var(--control-ink);
     stroke-opacity: 0.65;

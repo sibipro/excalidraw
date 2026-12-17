@@ -440,6 +440,34 @@ describe("RadialPalette", () => {
     });
   });
 
+  describe("when the ring is open", () => {
+    const keyOf = (testId: string) =>
+      byTestId(testId)!.querySelector(".RadialPalette__shortcut")
+        ?.textContent ?? null;
+
+    beforeEach(async () => {
+      await render(<Excalidraw radialPalette />);
+      openRing();
+    });
+
+    it("marks each tool with its single-key shortcut, from the tools' own keys", () => {
+      expect(keyOf("radial-tool-rectangle")).toBe("R");
+      expect(keyOf("radial-tool-hand")).toBe("H");
+      expect(keyOf("radial-tool-freedraw")).toBe("P");
+      expect(keyOf("radial-tool-eraser")).toBe("E");
+    });
+
+    it("marks a pen with no shortcut with nothing", () => {
+      const pen = document.querySelector('[data-testid^="radial-pen-"]')!;
+      expect(pen.querySelector(".RadialPalette__shortcut")).toBeNull();
+    });
+
+    it("hides the marks in zen mode", async () => {
+      await act(async () => h.setState({ zenModeEnabled: true }));
+      expect(keyOf("radial-tool-rectangle")).toBeNull();
+    });
+  });
+
   describe("when the host turns it on", () => {
     beforeEach(async () => {
       await render(<Excalidraw radialPalette css={PARCHMENT} />);
