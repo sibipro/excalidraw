@@ -51,6 +51,8 @@ import {
 
 import { LONG_PRESS_DELAY, LONG_PRESS_TOLERANCE } from "../App.radialPalette";
 
+import { getToolLetter } from "../Tools";
+
 import { PaletteAction, chipIcon, toolLabel } from "./EquippedChip";
 import { InkSwatches } from "./InkSwatches";
 import { PaletteDock } from "./dock/PaletteDock";
@@ -1339,6 +1341,23 @@ const Ring = ({
   const at = (radius: number, sector: Sector) =>
     polar(radius, sectorMiddle(sector));
 
+  const shortcut = (
+    type: "eraser" | typeof RADIAL_TOOLS[number],
+    band: typeof TOOLS_BAND,
+    sector: Sector,
+  ) => {
+    const letter = getToolLetter(type);
+    if (appState.zenModeEnabled || !letter || letter.length !== 1) {
+      return null;
+    }
+    const { x, y } = at(band.outer - 8, sector);
+    return (
+      <text x={x} y={y} className="RadialPalette__shortcut" aria-hidden="true">
+        {letter}
+      </text>
+    );
+  };
+
   const slider = (
     kind: "size" | "opacity",
     config: Slider,
@@ -1656,7 +1675,10 @@ const Ring = ({
                 index,
                 appState.activeTool.type === type,
                 sectorPath(TOOLS_BAND, sector),
-                placeIcon(TOOL_ICONS[type], x, y),
+                <>
+                  {placeIcon(TOOL_ICONS[type], x, y)}
+                  {shortcut(type, TOOLS_BAND, sector)}
+                </>,
               );
             })}
 
@@ -1691,7 +1713,10 @@ const Ring = ({
                 index,
                 appState.activeTool.type === "eraser",
                 sectorPath(MIDDLE_BAND, sector),
-                placeIcon(EraserIcon, icon.x, icon.y),
+                <>
+                  {placeIcon(EraserIcon, icon.x, icon.y)}
+                  {shortcut("eraser", MIDDLE_BAND, sector)}
+                </>,
               );
             }
             const width = sampleWidth(
