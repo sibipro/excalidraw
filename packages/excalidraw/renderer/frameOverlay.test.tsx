@@ -152,6 +152,50 @@ describe("renderFrameOverlay", () => {
     });
   });
 
+  describe("when a frame is far wider than its corner ticks", () => {
+    let clips: number[][];
+    let halos: [string, string][];
+
+    beforeEach(() => {
+      clips = [];
+      halos = [];
+      vi.spyOn(recorded.context, "rect").mockImplementation(
+        (x: number, y: number, width: number, height: number) => {
+          clips.push([x, y, width, height]);
+        },
+      );
+      vi.spyOn(recorded.context, "strokeText").mockImplementation(
+        (text: string) => {
+          halos.push([text, String(recorded.context.strokeStyle)]);
+        },
+      );
+      renderFrameOverlay(recorded.context, {
+        frames: [frames[0]],
+        appState: appStateAt(1),
+        canvasTheme: {
+          ...canvasTheme,
+          frameNameColor: "#ffd480",
+          background: "transparent",
+        },
+      });
+    });
+
+    it("strokes only its four corners", () => {
+      expect(clips).toEqual([
+        [39, 59, 17, 17],
+        [424, 59, 17, 17],
+        [39, 344, 17, 17],
+        [424, 344, 17, 17],
+      ]);
+    });
+
+    it("rings a light name on clear paper with a dark veil", () => {
+      expect(halos).toEqual([
+        ["The Rusty Conquistador", "rgba(0, 0, 0, 0.55)"],
+      ]);
+    });
+  });
+
   describe("when the view is zoomed four times and scrolled", () => {
     beforeEach(() => {
       renderFrameOverlay(recorded.context, {
@@ -262,8 +306,8 @@ describe("renderFrameOverlay", () => {
       });
     });
 
-    it("outlines the frame with a square rectangle", () => {
-      expect(rects).toEqual([[40, 60, 400, 300]]);
+    it("outlines the frame with a square rectangle after its corner clips", () => {
+      expect(rects.at(-1)).toEqual([40, 60, 400, 300]);
     });
   });
 

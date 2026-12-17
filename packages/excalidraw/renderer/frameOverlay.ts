@@ -1,4 +1,4 @@
-import { FRAME_STYLE } from "@excalidraw/common";
+import { clipToFrameCorners, FRAME_STYLE } from "@excalidraw/common";
 
 import { getFrameLikeTitle, isMagicFrameElement } from "@excalidraw/element";
 
@@ -105,7 +105,11 @@ export const renderFrameOverlay = (
   if (!frameRendering.enabled) {
     return;
   }
-  const style = getFrameStyle(canvasTheme, canvasTheme?.mode ?? appState.theme);
+  const style = getFrameStyle(
+    canvasTheme,
+    canvasTheme?.mode ?? appState.theme,
+    canvasTheme?.background,
+  );
   const font = `${style.nameSize}px ${style.nameFontFamily}`;
 
   const visible = frames
@@ -133,18 +137,32 @@ export const renderFrameOverlay = (
       ? (f: Box) => roundRect(f.x, f.y, f.width, f.height, style.radius)
       : (f: Box) => context.rect(f.x, f.y, f.width, f.height);
     for (const f of visible) {
+      context.save();
+      clipToFrameCorners(
+        context,
+        f.x,
+        f.y,
+        f.width,
+        f.height,
+        style.corner,
+        style.width,
+      );
       context.strokeStyle = isMagicFrameElement(f.frame)
         ? style.magicColor
         : style.color;
       context.beginPath();
       trace(f);
       context.stroke();
+      context.restore();
     }
   }
 
   if (frameRendering.name) {
     context.font = font;
     context.fillStyle = style.nameColor;
+    context.strokeStyle = style.nameHalo;
+    context.lineWidth = FRAME_STYLE.nameHaloWidth;
+    context.lineJoin = "round";
     context.textBaseline = "bottom";
     const pinned = pinnedIds ?? new Set<string>();
     const opacities = frameNameOpacities(
@@ -169,11 +187,11 @@ export const renderFrameOverlay = (
         continue;
       }
       context.globalAlpha = opacity;
-      context.fillText(
-        pinned.has(f.frame.id) ? f.name : truncate(context, f.name, f.width),
-        f.x,
-        f.y - bottom,
-      );
+      const name = pinned.has(f.frame.id)
+        ? f.name
+        : truncate(context, f.name, f.width);
+      context.strokeText(name, f.x, f.y - bottom);
+      context.fillText(name, f.x, f.y - bottom);
     }
   }
 
