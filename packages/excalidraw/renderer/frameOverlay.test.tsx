@@ -59,6 +59,8 @@ const appStateAt = (
   height: 1000,
   frameRendering,
   theme: "light",
+  viewBackgroundColor: "#ffffff",
+  viewBackgroundColorPicked: false,
 });
 
 const wideFrames = () => [

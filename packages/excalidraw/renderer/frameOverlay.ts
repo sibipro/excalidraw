@@ -1,10 +1,16 @@
-import { clipToFrameCorners, FRAME_STYLE } from "@excalidraw/common";
+import {
+  applyDarkModeFilter,
+  clipToFrameCorners,
+  FRAME_STYLE,
+  THEME,
+} from "@excalidraw/common";
 
 import { getFrameLikeTitle, isMagicFrameElement } from "@excalidraw/element";
 
 import type { ExcalidrawFrameLikeElement } from "@excalidraw/element/types";
 
 import { frameNameOpacities } from "../frameNameVisibility";
+import { getThemeCanvasBackground } from "../cssTheme";
 import { getFrameStyle } from "../frameStyle";
 
 import type { CanvasTheme } from "../cssTheme";
@@ -19,6 +25,8 @@ export type FrameOverlayAppState = Pick<
   | "height"
   | "frameRendering"
   | "theme"
+  | "viewBackgroundColor"
+  | "viewBackgroundColorPicked"
 >;
 
 export type FrameOverlayOptions = {
@@ -105,10 +113,12 @@ export const renderFrameOverlay = (
   if (!frameRendering.enabled) {
     return;
   }
+  const mode = canvasTheme?.mode ?? appState.theme;
   const style = getFrameStyle(
     canvasTheme,
-    canvasTheme?.mode ?? appState.theme,
-    canvasTheme?.background,
+    mode,
+    getThemeCanvasBackground(appState, canvasTheme) ??
+      applyDarkModeFilter(appState.viewBackgroundColor, mode === THEME.DARK),
   );
   const font = `${style.nameSize}px ${style.nameFontFamily}`;
 

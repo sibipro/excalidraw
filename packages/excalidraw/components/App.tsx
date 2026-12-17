@@ -7059,43 +7059,40 @@ ${css}
   private getElementLinkAtPosition = (
     scenePointer: Readonly<{ x: number; y: number }>,
     hitElementMightBeLocked: NonDeletedExcalidrawElement | null,
-    event: { ctrlKey: boolean; metaKey: boolean },
+    event: { ctrlKey: boolean; metaKey: boolean; altKey: boolean },
   ): NonDeletedExcalidrawElement | undefined => {
     if (hitElementMightBeLocked && hitElementMightBeLocked.locked) {
       return undefined;
     }
 
+    // Cmd/Ctrl+Alt stays the lasso.
     if (
-      (this.state.activeTool.type === "hand" ||
-        this.state.activeTool.type === "laser") &&
-      hitElementMightBeLocked?.link
+      this.state.activeTool.type === "hand" ||
+      this.state.activeTool.type === "laser" ||
+      (!this.state.viewModeEnabled && event[KEYS.CTRL_OR_CMD] && !event.altKey)
     ) {
-      return hitElementMightBeLocked;
+      return hitElementMightBeLocked?.link &&
+        !this.state.selectedElementIds[hitElementMightBeLocked.id]
+        ? hitElementMightBeLocked
+        : undefined;
     }
 
     const elements = this.scene.getNonDeletedElements();
     const elementsMap = this.scene.getNonDeletedElementsMap();
     const point = pointFrom<GlobalPoint>(scenePointer.x, scenePointer.y);
-    const opening = event[KEYS.CTRL_OR_CMD];
-    // Linked elements can overlap: the nearest centre wins.
+    // In view mode linked elements can overlap: the nearest centre wins.
     let nearest: NonDeletedExcalidrawElement | undefined;
     let nearestDistance = Infinity;
 
     for (let index = elements.length - 1; index >= 0; index--) {
       const element = elements[index];
-      const distance = linkHitDistance(
-        element,
-        elementsMap,
-        this.state,
-        point,
-        opening,
-      );
+      const distance = linkHitDistance(element, elementsMap, this.state, point);
       if (distance < nearestDistance) {
         nearest = element;
         nearestDistance = distance;
       }
       // Nothing under the element the pointer is on can take its tap, but a
-      // frame is see-through: a badge on its border is still its child's.
+      // frame is see-through.
       if (
         hitElementMightBeLocked?.id === element.id &&
         !isFrameLikeElement(element)
@@ -7127,6 +7124,7 @@ ${css}
       clientY: number;
       ctrlKey: boolean;
       metaKey: boolean;
+      altKey: boolean;
     }) => {
       const { x, y } = viewportCoordsToSceneCoords(event, this.state);
       return (

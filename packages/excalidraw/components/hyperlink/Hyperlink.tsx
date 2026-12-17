@@ -413,11 +413,15 @@ const renderTooltip = (
   const where = isElementLink(element.link)
     ? t("labels.link.goToElement")
     : element.link;
-  tooltipDiv.textContent = appState.viewModeEnabled
-    ? where
-    : `${where}\n${t("labels.link.openHint", {
-        shortcut: getShortcutKey("CtrlOrCmd"),
-      })}`;
+  // A plain click opens in view mode and with the hand or laser.
+  tooltipDiv.textContent =
+    appState.viewModeEnabled ||
+    appState.activeTool.type === "hand" ||
+    appState.activeTool.type === "laser"
+      ? where
+      : `${where}\n${t("labels.link.openHint", {
+          shortcut: getShortcutKey("CtrlOrCmd"),
+        })}`;
   tooltipDiv.style.whiteSpace = "pre-line";
 
   const [x1, y1, x2, y2] = getElementAbsoluteCoords(element, elementsMap);

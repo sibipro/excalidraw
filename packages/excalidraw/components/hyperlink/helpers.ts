@@ -38,21 +38,19 @@ export const getLinkHandleFromCoords = (
 
 /**
  * How far a point is from a linked element's centre, in scene units, when a
- * press there opens the link: anywhere on the element in view mode or with
- * Cmd/Ctrl held, so a plain press still selects or drags it. Infinity when it
- * does not open.
+ * press there opens the link in view mode: anywhere in its bounds. Infinity
+ * when it does not open.
  */
 export const linkHitDistance = (
   element: NonDeletedExcalidrawElement,
   elementsMap: ElementsMap,
   appState: AppState,
   point: GlobalPoint,
-  opening: boolean,
 ) => {
   if (
     !element.link ||
     appState.selectedElementIds[element.id] ||
-    !(appState.viewModeEnabled || opening) ||
+    !appState.viewModeEnabled ||
     !hitElementBoundingBox(point, element, elementsMap)
   ) {
     return Infinity;

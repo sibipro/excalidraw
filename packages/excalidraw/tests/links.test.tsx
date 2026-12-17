@@ -84,7 +84,7 @@ describe("a linked element", () => {
     expect(opened).toHaveBeenCalledWith(card.id);
   });
 
-  it("should move, not open, from a drag with Ctrl or Cmd held", async () => {
+  it("should not open from a drag with Ctrl or Cmd held", async () => {
     const opened = await renderWithLinkSpy();
     linkedCard();
     const { x, y } = cardCentre();
@@ -95,6 +95,15 @@ describe("a linked element", () => {
       mouse.moveTo(x + 100, y + 100);
       mouse.upAt(x + 100, y + 100);
     });
+
+    expect(opened).not.toHaveBeenCalled();
+  });
+
+  it("should leave Ctrl or Cmd with Alt to the lasso", async () => {
+    const opened = await renderWithLinkSpy();
+    linkedCard();
+
+    Keyboard.withModifierKeys({ ctrl: true, alt: true }, clickCard);
 
     expect(opened).not.toHaveBeenCalled();
   });
