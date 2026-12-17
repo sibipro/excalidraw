@@ -128,9 +128,8 @@ const getDirtyRect = (
 
   const { canvasTheme } = next.renderConfig;
   const frameOutlineInset =
-    ((canvasTheme?.frameRadius ?? FRAME_STYLE.radius) +
-      (canvasTheme?.frameWidth ?? FRAME_STYLE.outlineWidth)) *
-      next.scale +
+    (canvasTheme?.frameRadius ?? FRAME_STYLE.radius) * toDevice +
+    (canvasTheme?.frameWidth ?? FRAME_STYLE.outlineWidth) * next.scale +
     2 * ANTI_ALIAS_MARGIN_DEVICE_PX;
   const insideFrame = toDeviceBounds(
     [frame.x, frame.y, frame.x + frame.width, frame.y + frame.height],

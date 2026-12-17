@@ -207,14 +207,24 @@ describe("renderFrameOverlay", () => {
       });
     });
 
-    it("outlines the frame in screen pixels with the theme's radius", () => {
-      expect(recorded.rects).toEqual([[80, 120, 1600, 1200, 4]]);
+    it("scales the theme's corner radius with the frame", () => {
+      expect(recorded.rects).toEqual([[80, 120, 1600, 1200, 16]]);
     });
 
     it("draws the name just above the frame", () => {
       // 3px offset plus half the line box's 1.25 leading on 12px
       expect(recorded.texts).toEqual([["The Rusty Conquistador", 80, 115.5]]);
     });
+  });
+
+  it("keeps the rounded arc when zoom makes it larger than a corner tick", () => {
+    const clip = vi.spyOn(recorded.context, "rect");
+    renderFrameOverlay(recorded.context, {
+      frames: [frames[0]],
+      appState: { ...appStateAt(8), scrollX: -40, scrollY: -60 },
+      canvasTheme,
+    });
+    expect(clip).toHaveBeenCalledWith(-1, -1, 33, 33);
   });
 
   describe("when one of the frames is a wireframe-to-code frame", () => {
@@ -259,6 +269,10 @@ describe("renderFrameOverlay", () => {
 
     it("keeps the outline width in screen pixels", () => {
       expect([...recorded.strokes, ...zoomedIn.strokes]).toEqual([1, 1, 1]);
+    });
+
+    it("shrinks each corner radius at half zoom", () => {
+      expect(recorded.rects.map((rect) => rect[4])).toEqual([2, 2]);
     });
 
     it("keeps the name size in screen pixels", () => {

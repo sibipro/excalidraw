@@ -1,10 +1,7 @@
 import { isColorDark, isTransparent } from "./colors";
 
 /**
- * Clips `context` to the four corners of a frame's box, `length` on a side
- * and reaching `margin` past the box to take the stroke, so the outline
- * stroked next shows only as ticks at the corners. Where the corners meet, on
- * a frame under twice `length` across, the whole outline shows.
+ * Clips the outline to the four corners, keeping each rounded arc visible.
  */
 export const clipToFrameCorners = (
   context: CanvasRenderingContext2D,
@@ -14,13 +11,15 @@ export const clipToFrameCorners = (
   height: number,
   length: number,
   margin: number,
+  radius = 0,
 ) => {
-  const side = length + margin;
+  const reach = Math.max(length, Math.min(radius, width / 2, height / 2));
+  const side = reach + margin;
   context.beginPath();
   context.rect(x - margin, y - margin, side, side);
-  context.rect(x + width - length, y - margin, side, side);
-  context.rect(x - margin, y + height - length, side, side);
-  context.rect(x + width - length, y + height - length, side, side);
+  context.rect(x + width - reach, y - margin, side, side);
+  context.rect(x - margin, y + height - reach, side, side);
+  context.rect(x + width - reach, y + height - reach, side, side);
   context.clip();
 };
 
