@@ -1341,8 +1341,6 @@ const Ring = ({
   const at = (radius: number, sector: Sector) =>
     polar(radius, sectorMiddle(sector));
 
-  // the tool's key, shown quietly on hover; nothing for a tool with no
-  // single-key shortcut, and nothing in zen mode
   const shortcut = (
     type: "eraser" | typeof RADIAL_TOOLS[number],
     band: typeof TOOLS_BAND,
