@@ -2862,7 +2862,7 @@ class App extends React.Component<AppProps, AppState> {
                               isExporting: false,
                               renderGrid: themeDrawsGrid(this.cssTheme.canvas),
                               gridSize: this.getGridSizeAtZoom(),
-                              // Zen hides the link glyphs; a linked element still opens from its corner.
+                              // A linked element still opens from its corner while zen hides the glyph.
                               renderLinks:
                                 this.isLinksEnabled() &&
                                 !this.state.zenModeEnabled,
