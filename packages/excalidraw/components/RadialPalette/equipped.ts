@@ -8,17 +8,28 @@ type ToolType = AppState["activeTool"]["type"];
 /** the tool an empty hand holds: what putting a tool down leaves */
 export type RestingTool = Extract<ToolType, "hand" | "selection">;
 
+/** whether the primary pointer is a finger, which a tablet's desktop user
+ * agent hides */
+const fingerFirst = () =>
+  typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+
 /**
  * The tool a hand rests on here: the hand (grab) on a phone or tablet, where
  * a finger that lands on the board should pan it rather than move what it
- * lands on, and the pointer on a laptop or desktop. View mode has only the
- * hand to rest on.
+ * lands on, and the pointer on a laptop or desktop. A phone-sized layout or a
+ * finger as the primary pointer counts as a phone or tablet whatever the user
+ * agent says. View mode has only the hand to rest on.
  */
 export const restingTool = (
-  editorInterface: Pick<EditorInterface, "userAgent">,
+  editorInterface: Pick<EditorInterface, "userAgent" | "formFactor">,
   viewMode = false,
 ): RestingTool =>
-  viewMode || editorInterface.userAgent.isMobileDevice ? "hand" : "selection";
+  viewMode ||
+  editorInterface.userAgent.isMobileDevice ||
+  editorInterface.formFactor === "phone" ||
+  fingerFirst()
+    ? "hand"
+    : "selection";
 
 /** whether `tool` is equipped: picked up, so it shows on the palette's edge
  * and `x` puts it down again (#305). Every tool is, pointer, lasso and hand

@@ -16,9 +16,11 @@ const chip = () => queryByTestId(document.body, "radial-palette-equipped");
 
 const laptop = {
   userAgent: { isMobileDevice: false, platform: "other" as const },
+  formFactor: "desktop" as const,
 };
 const phone = {
   userAgent: { isMobileDevice: true, platform: "ios" as const },
+  formFactor: "phone" as const,
 };
 
 describe("what a hand rests on", () => {
@@ -28,6 +30,22 @@ describe("what a hand rests on", () => {
 
   it("is the pointer on a laptop", () => {
     expect(restingTool(laptop)).toBe("selection");
+  });
+
+  it("is the hand in a phone-sized layout whatever the user agent", () => {
+    expect(restingTool({ ...laptop, formFactor: "phone" })).toBe("hand");
+  });
+
+  it("is the hand where the primary pointer is a finger", () => {
+    const real = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query === "(pointer: coarse)",
+    })) as typeof window.matchMedia;
+    try {
+      expect(restingTool(laptop)).toBe("hand");
+    } finally {
+      window.matchMedia = real;
+    }
   });
 
   it("is the hand in view mode, which has no pointer to rest on", () => {

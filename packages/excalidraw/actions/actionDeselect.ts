@@ -10,10 +10,18 @@ import { KEYS, isWritableElement, updateActiveTool } from "@excalidraw/common";
 import type { GroupId } from "@excalidraw/element/types";
 
 import { TOGGLE_TOOLS } from "../components/Tools";
+import { restingTool } from "../components/RadialPalette/equipped";
 
 import { register } from "./register";
 
 import type { AppClassProperties, AppState } from "../types";
+
+// putting a tool down leaves the hand where the hand is what this device
+// rests on, else the preferred selection tool
+const restingType = (app: AppClassProperties) =>
+  restingTool(app.editorInterface) === "hand"
+    ? "hand"
+    : app.state.preferredSelectionTool.type;
 
 const getNextActiveTool = (
   appState: Readonly<AppState>,
@@ -22,14 +30,14 @@ const getNextActiveTool = (
   if (TOGGLE_TOOLS.includes(appState.activeTool.type)) {
     return updateActiveTool(appState, {
       ...(appState.activeTool.lastActiveTool || {
-        type: app.state.preferredSelectionTool.type,
+        type: restingType(app),
       }),
       lastActiveTool: null,
     });
   }
 
   return updateActiveTool(appState, {
-    type: app.state.preferredSelectionTool.type,
+    type: restingType(app),
   });
 };
 
@@ -141,7 +149,7 @@ export const actionDeselect = register({
       appState.multiElement === null &&
       !appState.selectedLinearElement?.isEditing &&
       (appState.activeEmbeddable !== null ||
-        appState.activeTool.type !== app.state.preferredSelectionTool.type ||
+        appState.activeTool.type !== restingType(app) ||
         !!appState.editingGroupId ||
         !!appState.selectedLinearElement ||
         isSomeElementSelected(app.scene.getNonDeletedElements(), appState))
